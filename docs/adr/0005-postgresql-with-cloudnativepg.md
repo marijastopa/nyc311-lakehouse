@@ -17,7 +17,7 @@ Airflow and Lakekeeper need PostgreSQL. Since 28 August 2025 Bitnami no longer p
 
 **Positive**
 
-- The standard PostgreSQL operator for Kubernetes.
+- A widely adopted PostgreSQL operator for Kubernetes.
 - Declarative configuration.
 - Built-in backups to S3 (used in Phase 7).
 
