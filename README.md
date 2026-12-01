@@ -116,7 +116,7 @@ The full platform (`make up`) is not available yet.
 
 In place:
 
-- Signed commits and a pull request workflow with required CI checks.
+- Signed commits and a pull request workflow with CI checks on every change.
 - Secret scanning with gitleaks in pre-commit and in CI over the full git history.
 - GitHub Actions and pre-commit hooks pinned to commit SHAs; tools downloaded in CI are checksum-verified; workflows run with read-only permissions.
 - No secrets in git: environment files, Terraform state and kubeconfig files are ignored.
