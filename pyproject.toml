@@ -25,6 +25,9 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# Notebooks run local, read-only queries over a local file, and generated identifiers are
+# quoted by ident(), so SQL built from strings (S608) is not an injection risk there.
+"notebooks/**" = ["S608"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
