@@ -37,8 +37,8 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 
 - Dataset `erm2-nwe9`, `created_date` from 2026-01-01 (inclusive) to 2026-02-01 (exclusive): 348,558 rows; written rows matched `count(*)` and every `unique_key` was unique.
 - `SELECT *` on the SODA3 query endpoint returns the system fields (`:id`, `:version`, `:created_at`, `:updated_at`) and the `:@computed_region_*` fields.
-- The download took about 11 minutes for 35 requests of 10,000 rows; one request hit a read timeout and succeeded on retry.
-- As JSON Lines the sample is 587 MB, about 1.7 KB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 39 GB, which supports loading full history from the CSV export rather than through the API (ADR 0006).
+- The download took about 11 minutes: 35 pages of up to 10,000 rows, plus one retry after a read timeout and the final `count(*)` query.
+- As JSON Lines the sample is 616 MB (615,584,639 bytes), about 1.8 kB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 41 GB, which supports loading full history from the CSV export rather than through the API (ADR 0006).
 
 ## Timestamps
 
