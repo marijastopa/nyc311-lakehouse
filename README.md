@@ -86,7 +86,31 @@ Exact tool versions will be pinned as components are added.
 
 ## Getting started
 
-Not available yet. The goal is a single `make up` that brings up the full platform on a fresh machine.
+### Development setup
+
+Phase 1 runs locally, without a cluster.
+
+1. Install the prerequisites listed above.
+2. Install the Python environment and the git hooks:
+
+   ```bash
+   uv sync
+   pre-commit install
+   ```
+
+3. Create `.envrc.local` (git-ignored) with your NYC Open Data app token, then run `direnv allow`:
+
+   ```bash
+   export NYC_OPEN_DATA_APP_TOKEN="your-app-token"
+   ```
+
+4. Run the tests:
+
+   ```bash
+   uv run pytest
+   ```
+
+The full platform (`make up`) is not available yet.
 
 ## Security practices
 
