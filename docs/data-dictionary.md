@@ -33,6 +33,13 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - In a sample query, records loaded on the same day had identical system timestamps (`:created_at`, `:updated_at`), which suggests they are set per publication batch. This is verified in #9.
 - After the 2026-12-01 update, the newest `created_date` was 2026-11-29 02:06, so the data lags real time by roughly two days. The exact lag and how far back records change are measured in #9.
 
+## Sample download (January 2026)
+
+- Dataset `erm2-nwe9`, `created_date` from 2026-01-01 (inclusive) to 2026-02-01 (exclusive): 348,558 rows; written rows matched `count(*)` and every `unique_key` was unique.
+- `SELECT *` on the SODA3 query endpoint returns the system fields (`:id`, `:version`, `:created_at`, `:updated_at`) and the `:@computed_region_*` fields.
+- The download took about 11 minutes for 35 requests of 10,000 rows; one request hit a read timeout and succeeded on retry.
+- As JSON Lines the sample is 587 MB, about 1.7 KB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 39 GB, which supports loading full history from the CSV export rather than through the API (ADR 0006).
+
 ## Timestamps
 
 - `created_date` is returned without a time zone (for example `2026-11-29T02:06:01.000`). It is expected to be New York local time, and `closed_date` is expected to use the same format; both are confirmed during profiling (#8).
