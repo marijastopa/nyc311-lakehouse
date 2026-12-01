@@ -110,6 +110,12 @@ Phase 1 runs locally, without a cluster.
    uv run pytest
    ```
 
+5. Download the January 2026 sample:
+
+   ```bash
+   uv run python -m ingestion.download_sample
+   ```
+
 The full platform (`make up`) is not available yet.
 
 ## Security practices

@@ -23,7 +23,7 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - Export endpoint: `https://data.cityofnewyork.us/api/v3/views/{id}/export.csv`, for full exports.
 - Every request carries an app token in the `X-App-Token` header. The token is read from the `NYC_OPEN_DATA_APP_TOKEN` environment variable and is never stored in the repository.
 - Throttling: Socrata documents that requests with an app token are currently not throttled unless abusive, and that throttled requests receive HTTP 429. The client still retries 429 and 5xx responses with exponential backoff.
-- The maximum SODA3 page size is not documented. It is measured when downloading the sample (#7).
+- The maximum SODA3 page size is not documented. On 2026-12-01, page sizes of 10,000, 50,000 and 100,000 rows were all accepted (100,000 was the largest tested). The client defaults to 10,000 rows per page to keep responses small and retries cheap.
 - Results have no implicit order. Paging must use an explicit `ORDER BY` to be stable.
 - JSON responses return numeric values as strings (for example `"row_count": "23320123"`). Ingestion casts each field explicitly to its type instead of relying on JSON types.
 

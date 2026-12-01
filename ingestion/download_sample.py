@@ -1,0 +1,156 @@
+"""Download a date range of NYC 311 service requests to a JSON Lines file.
+
+Usage: uv run python -m ingestion.download_sample [--start 2026-01-01] [--end 2026-02-01]
+
+The file is written as <out>.part and renamed to <out> only after verification:
+the row count matches a count(*) query with the same filter, and every unique_key is unique.
+If verification fails, <out>.part is kept for inspection and the exit status is 1.
+"""
+
+import argparse
+import json
+import logging
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import TextIO
+
+from ingestion.soda import MissingAppTokenError, Row, SodaClient, UnexpectedResponseError
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_DATASET = "erm2-nwe9"
+DEFAULT_START = date(2026, 1, 1)
+DEFAULT_END = date(2026, 2, 1)
+DEFAULT_PAGE_SIZE = 10_000
+DEFAULT_OUT = Path("data/sample/erm2-nwe9_2026-01.jsonl")
+
+
+@dataclass(frozen=True)
+class WriteStats:
+    rows: int
+    duplicated_keys: int
+
+
+def created_date_filter(start: date, end: date) -> str:
+    """SoQL filter for start <= created_date < end.
+
+    created_date is a floating timestamp (no time zone), so the bounds have none either.
+    Both values are date objects, so no free text reaches the query.
+    """
+    return (
+        f"created_date >= '{start.isoformat()}T00:00:00' "
+        f"AND created_date < '{end.isoformat()}T00:00:00'"
+    )
+
+
+def write_rows(pages: Iterable[list[Row]], out: TextIO) -> WriteStats:
+    """Write rows as JSON Lines and count unique_key values that occur more than once."""
+    seen: set[str] = set()
+    duplicated: set[str] = set()
+    rows = 0
+    for page in pages:
+        for row in page:
+            if rows == 0 and ":updated_at" not in row:
+                logger.warning("The first row has no :updated_at system field")
+            key = row["unique_key"]
+            if key in seen:
+                duplicated.add(key)
+            else:
+                seen.add(key)
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            rows += 1
+        logger.info("Fetched %d rows so far", rows)
+    return WriteStats(rows=rows, duplicated_keys=len(duplicated))
+
+
+def fetch_count(client: SodaClient, dataset_id: str, where: str) -> int:
+    soql = f"SELECT count(*) AS row_count WHERE {where}"
+    rows = client.query(dataset_id, soql, page_number=1, page_size=1)
+    try:
+        return int(rows[0]["row_count"])
+    except (IndexError, KeyError, ValueError) as exc:
+        raise UnexpectedResponseError(f"Unexpected count(*) response: {rows!r}") from exc
+
+
+def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Download NYC 311 service requests for a date range to JSON Lines."
+    )
+    parser.add_argument("--dataset", default=DEFAULT_DATASET, help="SODA dataset ID")
+    parser.add_argument(
+        "--start",
+        type=date.fromisoformat,
+        default=DEFAULT_START,
+        help="first created_date day, inclusive (YYYY-MM-DD)",
+    )
+    parser.add_argument(
+        "--end",
+        type=date.fromisoformat,
+        default=DEFAULT_END,
+        help="last created_date day, exclusive (YYYY-MM-DD)",
+    )
+    parser.add_argument("--page-size", type=int, default=DEFAULT_PAGE_SIZE, help="rows per page")
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output .jsonl file")
+    args = parser.parse_args(argv)
+    if args.start >= args.end:
+        parser.error("--start must be earlier than --end")
+    if args.page_size < 1:
+        parser.error("--page-size must be at least 1")
+    return args
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    out: Path = args.out
+    part = out.with_name(out.name + ".part")
+    where = created_date_filter(args.start, args.end)
+    select_soql = f"SELECT * WHERE {where} ORDER BY unique_key"
+
+    try:
+        client = SodaClient()
+    except MissingAppTokenError as exc:
+        logger.error("%s", exc)
+        return 2
+
+    with client:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        logger.info(
+            "Downloading %s, created_date in [%s, %s), to %s",
+            args.dataset,
+            args.start,
+            args.end,
+            part,
+        )
+        try:
+            with part.open("w", encoding="utf-8") as f:
+                stats = write_rows(client.iter_pages(args.dataset, select_soql, args.page_size), f)
+        except BaseException:
+            # An interrupted or failed download must not leave a file behind.
+            part.unlink(missing_ok=True)
+            raise
+        expected = fetch_count(client, args.dataset, where)
+
+    logger.info("Rows written: %d; rows reported by count(*): %d", stats.rows, expected)
+    verified = True
+    if stats.rows != expected:
+        logger.error("Row count mismatch: wrote %d, expected %d", stats.rows, expected)
+        verified = False
+    if stats.duplicated_keys:
+        logger.error("%d unique_key values occur more than once", stats.duplicated_keys)
+        verified = False
+    if not verified:
+        logger.error("Download not verified; keeping %s for inspection", part)
+        return 1
+
+    part.replace(out)
+    logger.info("Wrote %s", out)
+    return 0
+
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    raise SystemExit(main())
