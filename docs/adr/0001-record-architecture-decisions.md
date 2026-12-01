@@ -11,7 +11,7 @@ The project is built over several months. Decisions made early must still be exp
 
 Significant architecture decisions are recorded as Architecture Decision Records (ADRs) in `docs/adr/`, one file per decision, numbered sequentially (`NNNN-short-title.md`).
 
-An accepted ADR is not edited. When a decision changes, a new ADR supersedes it; the only change to the old ADR is its status line, which becomes `Superseded by NNNN`.
+An accepted ADR is not changed in substance. Editorial fixes (typos, wording, and factual corrections that do not change the decision) are allowed. When the decision itself changes, a new ADR supersedes it, and the old ADR's status becomes `Superseded by NNNN`.
 
 ## Consequences
 

@@ -5,7 +5,7 @@
 
 ## Context
 
-The initial load is over 40 million rows, and full reprocessing must be possible. Daily increments, however, are small, and the cluster has one node.
+The dataset has tens of millions of rows (exact counts are recorded in the data dictionary), and full reprocessing must be possible. Daily increments, however, are small, and the cluster has one node.
 
 ## Decision
 

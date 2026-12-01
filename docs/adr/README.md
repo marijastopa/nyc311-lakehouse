@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-An Architecture Decision Record (ADR) is a short document that captures one significant design decision: its context, the decision itself, its consequences and the alternatives considered. To add one, copy [template.md](template.md) to `NNNN-short-title.md` using the next free number, start with status Proposed, and change it to Accepted once the decision is made. An accepted ADR is never rewritten; if the decision changes, a new ADR supersedes it and the old one's status becomes Superseded by NNNN.
+An Architecture Decision Record (ADR) is a short document that captures one significant design decision: its context, the decision itself, its consequences and the alternatives considered. To add one, copy [template.md](template.md) to `NNNN-short-title.md` using the next free number, start with status Proposed, and change it to Accepted once the decision is made. Accepted ADRs only receive editorial fixes; if the decision changes, a new ADR supersedes it and the old one's status becomes Superseded by NNNN.
 
 | Number | Title | Status |
 |---|---|---|

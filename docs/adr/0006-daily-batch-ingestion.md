@@ -26,7 +26,7 @@ Ingest in a daily batch.
 
 **Negative**
 
-- Data is up to about one day old.
+- Data lags the source by about one to two days, because the portal itself publishes with a delay; the exact lag is measured in Phase 1.
 - The initial CSV export is tens of gigabytes.
 
 ## Alternatives considered
