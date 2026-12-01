@@ -40,9 +40,55 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - The download took about 11 minutes: 35 pages of up to 10,000 rows, plus one retry after a read timeout and the final `count(*)` query.
 - As JSON Lines the sample is 616 MB (615,584,639 bytes), about 1.8 kB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 41 GB, which supports loading full history from the CSV export rather than through the API (ADR 0006).
 
+## Profile of the January 2026 sample (#8)
+
+Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
+
+### Structure
+
+- The rows contain 52 distinct keys; `unique_key` is unique.
+- Empty fields are left out of the JSON object instead of being sent as `null` or as empty strings; no empty strings occur. Ingestion treats a missing key as null.
+- Every value is a JSON string except `location`, which is a GeoJSON object.
+- Nine columns are missing in more than 94% of rows: `taxi_company_borough`, `road_ramp`, `bridge_highway_direction`, `due_date`, `bridge_highway_name`, `bridge_highway_segment`, `taxi_pick_up_location`, `vehicle_type` and `facility_type`.
+
+### Types
+
+- `unique_key`, `bbl`, `council_district`, the coordinates, the `:@computed_region_*` fields and all timestamp columns cast to numbers and timestamps without a single failure. Every `incident_zip` has five digits.
+- `police_precinct` is text such as `Precinct 52`, not a number; the silver layer extracts the number.
+
+### Categories
+
+- `complaint_type` has 173 distinct values, 171 after trimming and upper-casing. Casing differs between agencies, for example `HEAT/HOT WATER` and `Illegal Parking`.
+- The 30 most common complaint types cover 87.2% of requests, below the 90% target of #11.
+- The largest types in January are `HEAT/HOT WATER` (22.9%), `Illegal Parking` (14.0%) and `Noise - Residential` (8.2%).
+- Agencies: HPD 37.2%, NYPD 34.2%, DSNY 11.9%; all others below 5%.
+- `borough` is `Unspecified` for 218 requests (0.06%). `status` has seven values, including `Unspecified` (3 requests).
+
+### Open and closed requests
+
+- 97.5% of requests have status `Closed`.
+- `status` and `closed_date` disagree for 662 requests: 661 have a status other than `Closed` but a `closed_date` (513 of them `Assigned`), and one is `Closed` without a `closed_date`. The definition of an open request is decided before the silver layer is built.
+
+### Timestamps and data quality
+
+- 0.04% of `created_date` values are exactly midnight, so date-only values are rare.
+- 43 requests (0.01%) have a `closed_date` before their `created_date`. The largest gap is almost exactly one year, which suggests a wrong year.
+- No `closed_date` is later than the download date. The latest is 2026-11-27, so January requests were still being closed eleven months later.
+
+### Location
+
+- 1.27% of requests have no coordinates. No located request falls outside the bounding box latitude 40.49–40.92, longitude −74.27 to −73.68.
+- `location` matches `latitude` and `longitude` in every row (maximum difference 5e-13 degrees) and is present in exactly the same rows. The silver layer keeps `latitude` and `longitude` and drops `location`.
+
+### System fields (input for #9)
+
+- `:created_at` has only 51 distinct values, from 2026-01-02 to 2026-11-21, with both extremes around 02:31–02:33 UTC. This indicates daily publication batches, and at least one January request was first published in November.
+- `:updated_at` has 341 distinct values up to 2026-12-01, and every row has an `:updated_at` later than its `:created_at`.
+- A re-pull of the last 60 days by `created_date`, the fallback in ADR 0006, would therefore miss late-arriving and late-updated records. #9 measures whether a watermark on `:updated_at` captures them.
+
 ## Timestamps
 
-- `created_date` is returned without a time zone (for example `2026-11-29T02:06:01.000`). It is expected to be New York local time, and `closed_date` is expected to use the same format; both are confirmed during profiling (#8).
+- `created_date` and `closed_date` use the format `YYYY-MM-DDThh:mm:ss.sss` without a time zone in every row of the January 2026 sample. They are New York local time: requests per hour are lowest at 03:00–04:00 and highest at 09:00–12:00, which matches the city's daily rhythm (#8).
 - The system fields `:created_at` and `:updated_at` are in UTC (ISO 8601 with a `Z` suffix).
 
 ## Fields
