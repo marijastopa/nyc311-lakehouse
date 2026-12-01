@@ -33,6 +33,8 @@ NYC Open Data (SODA3 API, CSV export)
 
 A full architecture diagram will be added once the platform is running.
 
+Key design decisions are documented as [Architecture Decision Records](docs/adr/).
+
 ## Tech stack
 
 | Layer | Technology |
