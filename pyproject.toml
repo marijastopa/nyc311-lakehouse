@@ -1,7 +1,8 @@
 [project]
 name = "nyc311-lakehouse"
 version = "0.1.0"
-requires-python = ">=3.12"
+description = "Lakehouse data platform for NYC 311 service requests"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "duckdb>=2.0.1",
     "httpx>=0.29.0",
@@ -27,4 +28,5 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
