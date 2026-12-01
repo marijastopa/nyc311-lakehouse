@@ -2,6 +2,9 @@
 
 Usage: uv run python -m ingestion.download_sample [--start 2026-01-01] [--end 2026-02-01]
 
+Without --out, the file is data/sample/{dataset}_{start}_{end}.jsonl, for example
+data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl.
+
 The file is written as <out>.part and renamed to <out> only after verification:
 the row count matches a count(*) query with the same filter, and every unique_key is unique.
 If verification fails, <out>.part is kept for inspection and the exit status is 1.
@@ -24,7 +27,7 @@ DEFAULT_DATASET = "erm2-nwe9"
 DEFAULT_START = date(2026, 1, 1)
 DEFAULT_END = date(2026, 2, 1)
 DEFAULT_PAGE_SIZE = 10_000
-DEFAULT_OUT = Path("data/sample/erm2-nwe9_2026-01.jsonl")
+SAMPLE_DIR = Path("data/sample")
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,11 @@ def created_date_filter(start: date, end: date) -> str:
         f"created_date >= '{start.isoformat()}T00:00:00' "
         f"AND created_date < '{end.isoformat()}T00:00:00'"
     )
+
+
+def default_out_path(dataset_id: str, start: date, end: date) -> Path:
+    """Output path derived from the arguments, so different ranges never overwrite each other."""
+    return SAMPLE_DIR / f"{dataset_id}_{start.isoformat()}_{end.isoformat()}.jsonl"
 
 
 def write_rows(pages: Iterable[list[Row]], out: TextIO) -> WriteStats:
@@ -92,7 +100,12 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         help="last created_date day, exclusive (YYYY-MM-DD)",
     )
     parser.add_argument("--page-size", type=int, default=DEFAULT_PAGE_SIZE, help="rows per page")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output .jsonl file")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="output .jsonl file (default: data/sample/{dataset}_{start}_{end}.jsonl)",
+    )
     args = parser.parse_args(argv)
     if args.start >= args.end:
         parser.error("--start must be earlier than --end")
@@ -103,7 +116,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    out: Path = args.out
+    out: Path = args.out or default_out_path(args.dataset, args.start, args.end)
     part = out.with_name(out.name + ".part")
     where = created_date_filter(args.start, args.end)
     select_soql = f"SELECT * WHERE {where} ORDER BY unique_key"
@@ -144,6 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.error("Download not verified; keeping %s for inspection", part)
         return 1
 
+    logger.info("Verified: %d rows, matching count(*), 0 duplicate keys", stats.rows)
     part.replace(out)
     logger.info("Wrote %s", out)
     return 0

@@ -6,7 +6,12 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from ingestion.soda import APP_TOKEN_ENV, MissingAppTokenError, SodaClient
+from ingestion.soda import (
+    APP_TOKEN_ENV,
+    MissingAppTokenError,
+    SodaClient,
+    UnexpectedResponseError,
+)
 
 DUMMY_APP_KEY = "dummy-value-for-tests"
 DATASET = "abcd-1234"
@@ -116,6 +121,19 @@ def test_gives_up_after_max_attempts() -> None:
 
     assert calls == 5
     assert sleeps == [1.0, 2.0, 4.0, 8.0]
+
+
+def test_non_json_body_raises_unexpected_response() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>maintenance</html>")
+
+    with (
+        make_client(handler, []) as client,
+        pytest.raises(UnexpectedResponseError, match=rf"{DATASET}.*HTTP 200") as excinfo,
+    ):
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert isinstance(excinfo.value.__cause__, ValueError)
 
 
 def test_pagination_stops_on_short_page() -> None:

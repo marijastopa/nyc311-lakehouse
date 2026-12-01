@@ -3,8 +3,15 @@
 import io
 import json
 from datetime import date
+from pathlib import Path
 
-from ingestion.download_sample import created_date_filter, write_rows
+from ingestion.download_sample import created_date_filter, default_out_path, write_rows
+
+
+def test_default_out_path_follows_arguments() -> None:
+    assert default_out_path("erm2-nwe9", date(2026, 1, 1), date(2026, 2, 1)) == Path(
+        "data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl"
+    )
 
 
 def test_created_date_filter_is_half_open() -> None:

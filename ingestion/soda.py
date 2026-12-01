@@ -15,8 +15,9 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://data.cityofnewyork.us"
 APP_TOKEN_ENV = "NYC_OPEN_DATA_APP_TOKEN"  # noqa: S105 - variable name, not a secret
 
-# A 10,000-row page can take a while to arrive, so reads get more time than connects.
-DEFAULT_TIMEOUT = httpx.Timeout(60.0, connect=10.0)
+# Large pages are slow: in the first real download the first 10,000-row page took about 40 s
+# and one request exceeded 60 s, so reads get far more time than connects.
+DEFAULT_TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 
 RETRY_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 DEFAULT_MAX_ATTEMPTS = 5
@@ -102,7 +103,13 @@ class SodaClient:
         """Run one SoQL query and return one page of rows (page numbers start at 1)."""
         body = {"query": soql, "page": {"pageNumber": page_number, "pageSize": page_size}}
         response = self._post(f"/api/v3/views/{dataset_id}/query.json", body)
-        data = response.json()
+        try:
+            data = response.json()
+        except ValueError as exc:  # json.JSONDecodeError and UnicodeDecodeError
+            raise UnexpectedResponseError(
+                f"Response from dataset {dataset_id} (HTTP {response.status_code}) "
+                "is not valid JSON"
+            ) from exc
         if not isinstance(data, list) or not all(isinstance(row, dict) for row in data):
             raise UnexpectedResponseError(
                 f"Expected a JSON list of objects from dataset {dataset_id}, "
