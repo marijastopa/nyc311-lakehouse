@@ -2,7 +2,7 @@
 
 A lakehouse data platform that ingests New York City 311 service requests every day, stores them in Apache Iceberg tables (bronze, silver, gold), and serves a map-based web app with a 7-day demand forecast. The whole platform runs on Kubernetes and is deployed from code.
 
-> **Status:** early development, Phase 0 (repository setup). See the [roadmap](#roadmap).
+> **Status:** Phase 0 (repository setup) is complete; Phase 1 (data exploration) is next. See the [roadmap](#roadmap).
 
 ## Why this project
 
@@ -99,7 +99,7 @@ Not available yet. The goal is a single `make up` that brings up the full platfo
 
 ## Roadmap
 
-- [ ] Phase 0: Repository setup
+- [x] Phase 0: Repository setup
 - [ ] Phase 1: Data exploration (local)
 - [ ] Phase 2: Platform on Kubernetes
 - [ ] Phase 3: Thin slice, end to end
@@ -116,4 +116,4 @@ Not available yet. The goal is a single `make up` that brings up the full platfo
 
 ## License
 
-To be decided.
+Code is released under the [MIT License](LICENSE). Data is provided by NYC Open Data under its own terms of use.

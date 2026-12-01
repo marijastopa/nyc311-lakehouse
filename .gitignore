@@ -99,8 +99,3 @@ node_modules/
 
 # direnv cache
 .direnv/
-
-# Local AI assistant files (not part of the project)
-CLAUDE.md
-CLAUDE.local.md
-.claude/
