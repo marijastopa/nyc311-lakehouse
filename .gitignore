@@ -1,0 +1,106 @@
+# =========================================================
+# Secrets and credentials: never commit
+# =========================================================
+.env
+.env.*
+!.env.example
+.envrc.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.agekey
+age.key
+keys.txt
+credentials*.json
+service-account*.json
+*-sa-key.json
+
+# Kubeconfig files (the cluster uses ~/.kube/nyc311-lakehouse, outside the repo)
+kubeconfig
+*.kubeconfig
+.kube/
+
+# =========================================================
+# Terraform
+# =========================================================
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# Note: .terraform.lock.hcl IS committed (pins provider versions)
+
+# =========================================================
+# Data: datasets never go into git
+# =========================================================
+data/
+*.csv
+*.parquet
+*.avro
+*.orc
+spark-warehouse/
+metastore_db/
+derby.log
+# Small test fixtures are allowed
+!tests/fixtures/**
+
+# =========================================================
+# Python
+# =========================================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# =========================================================
+# Node / frontend
+# =========================================================
+node_modules/
+.next/
+.turbo/
+.vite/
+
+# =========================================================
+# Helm
+# =========================================================
+**/charts/*.tgz
+
+# =========================================================
+# OS and editors
+# =========================================================
+.DS_Store
+.idea/
+*.swp
+*~
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# direnv cache
+.direnv/
+
+# Local AI assistant files (not part of the project)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
