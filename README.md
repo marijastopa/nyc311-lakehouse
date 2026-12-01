@@ -12,26 +12,9 @@ A lakehouse data platform that ingests New York City 311 service requests every 
 
 ## Architecture (planned)
 
-```
-NYC Open Data (SODA3 API, CSV export)
-        │
-        ▼
-  ingestion (Python) ──► bronze: raw JSON Lines on S3 (SeaweedFS)
-        │
-        ▼
-  Spark jobs ──────────► silver: Iceberg tables (MERGE INTO by unique_key)
-        │
-        ▼
-  Spark jobs ──────────► gold: aggregates, weather join, forecasts
-        │
-        ▼
-  Trino ──► FastAPI ──► React + deck.gl map
+![Target architecture of the NYC 311 Lakehouse](docs/architecture/target-architecture.drawio.png)
 
-  Orchestration: Airflow 3        Catalog: Lakekeeper (Iceberg REST)
-  Database: CloudNativePG         Monitoring: Prometheus, Grafana, Alertmanager
-```
-
-A full architecture diagram will be added once the platform is running.
+Target architecture for Phases 2–7; most of it is not built yet. The PNG embeds its draw.io source and can be edited directly in [diagrams.net](https://app.diagrams.net). It is updated at the end of each phase.
 
 Key design decisions are documented as [Architecture Decision Records](docs/adr/).
 
