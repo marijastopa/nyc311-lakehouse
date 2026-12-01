@@ -1,0 +1,10 @@
+# Weekly update proposals for pinned GitHub Actions (SHA pins included).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
