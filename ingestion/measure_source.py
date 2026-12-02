@@ -72,6 +72,7 @@ from typing import Any
 
 import httpx
 
+from ingestion.cli import dataset_id_arg
 from ingestion.errors import describe_error
 from ingestion.soda import (
     MissingAppTokenError,
@@ -93,8 +94,6 @@ DEFAULT_MAX_MINUTES = 10
 BATCH_PAGE_SIZE = 10_000
 SECTIONS = ("freshness", "count", "batches")
 
-# Dataset IDs end up in file paths, so only the Socrata form (four-four) is accepted.
-DATASET_ID_PATTERN = re.compile(r"[a-z0-9]{4}-[a-z0-9]{4}")
 NON_NEGATIVE_INTEGER = re.compile(r"[0-9]+")
 
 Clock = Callable[[], datetime]
@@ -309,12 +308,6 @@ def write_record(record: Record, path: Path) -> None:
     except BaseException:
         discard(temp)
         raise
-
-
-def dataset_id_arg(value: str) -> str:
-    if not DATASET_ID_PATTERN.fullmatch(value):
-        raise argparse.ArgumentTypeError(f"invalid dataset ID {value!r}, expected abcd-1234")
-    return value
 
 
 def positive_int(value: str) -> int:

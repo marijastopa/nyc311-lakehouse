@@ -1,10 +1,32 @@
-# Weekly update proposals for pinned GitHub Actions (SHA pins included).
+# Weekly update proposals. The cooldown waits 7 days after a release before proposing it,
+# because a compromised release is usually found and pulled within days. It applies only to
+# version updates; security updates are not delayed.
 version: 2
 updates:
+  # Pinned GitHub Actions (SHA pins included).
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ["*"]
+
+  # Python dependencies in pyproject.toml and uv.lock.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      # ruff is pinned twice (pyproject.toml and the pre-commit hook) and is updated only
+      # together, in one PR, with `pre-commit autoupdate --freeze`. Per the GitHub docs
+      # ("Controlling which dependencies are updated by Dependabot"), ignore applies to both
+      # version and security update pull requests, so Dependabot opens no PRs for ruff at all.
+      - dependency-name: ruff

@@ -1,6 +1,6 @@
 # 0009. Supply-chain security baseline
 
-- Status: Accepted
+- Status: Accepted; partly superseded by [0010](0010-workflow-permissions.md) (workflow permissions)
 - Date: 2026-12-01
 
 ## Context

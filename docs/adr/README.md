@@ -12,4 +12,5 @@ An Architecture Decision Record (ADR) is a short document that captures one sign
 | [0006](0006-daily-batch-ingestion.md) | Daily batch ingestion, no streaming | Accepted |
 | [0007](0007-spark-local-mode.md) | Spark 4 (PySpark) in local mode first | Accepted |
 | [0008](0008-airflow-with-kubernetespodoperator.md) | Orchestration with Airflow 3 and KubernetesPodOperator | Accepted |
-| [0009](0009-supply-chain-security-baseline.md) | Supply-chain security baseline | Accepted |
+| [0009](0009-supply-chain-security-baseline.md) | Supply-chain security baseline | Accepted, partly superseded by 0010 |
+| [0010](0010-workflow-permissions.md) | Workflow permissions | Accepted |
