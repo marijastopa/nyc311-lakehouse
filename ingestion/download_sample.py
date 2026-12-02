@@ -81,7 +81,7 @@ def default_out_path(dataset_id: str, start: date, end: date) -> Path:
 def describe_error(exc: BaseException) -> str:
     """Error type and the first line of its message, so each error is logged on one line.
 
-    httpx status errors, for example, add a second line with a documentation link.
+    Some error messages span several lines; only the first is logged.
     """
     lines = str(exc).splitlines()
     return f"{type(exc).__name__}: {lines[0]}" if lines else type(exc).__name__

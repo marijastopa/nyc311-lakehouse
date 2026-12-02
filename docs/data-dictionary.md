@@ -26,6 +26,7 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - The maximum SODA3 page size is not documented. On 2026-12-01, page sizes of 10,000, 50,000 and 100,000 rows were all accepted (100,000 was the largest tested). The client defaults to 10,000 rows per page to keep responses small and retries cheap.
 - Results have no implicit order. Paging must use an explicit `ORDER BY` to be stable.
 - JSON responses return numeric values as strings (for example `"row_count": "23320123"`). Ingestion casts each field explicitly to its type instead of relying on JSON types.
+- Error responses are JSON objects with `code`, `error`, `message`, `status`, `data` and `source`; for example a SoQL type error returns HTTP 400 with code `soql.analyzer.typechecker.type-mismatch`. SoQL date functions such as `date_trunc_ymd` accept only floating timestamps, so they cannot be applied to the system fields `:created_at` and `:updated_at`.
 
 ## Publishing schedule and freshness
 

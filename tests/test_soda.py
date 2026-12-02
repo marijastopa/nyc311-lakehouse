@@ -8,13 +8,17 @@ import pytest
 
 from ingestion.soda import (
     APP_TOKEN_ENV,
+    MAX_ERROR_MESSAGE_CHARS,
     MissingAppTokenError,
+    RetryAfterTooLongError,
     SodaClient,
     UnexpectedResponseError,
 )
 
 DUMMY_APP_KEY = "dummy-value-for-tests"
 DATASET = "abcd-1234"
+TYPE_MISMATCH = "Type mismatch: expected floating_timestamp, but found fixed_timestamp"
+TYPE_MISMATCH_CODE = "soql.analyzer.typechecker.type-mismatch"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -51,6 +55,28 @@ def test_missing_token_raises_clear_error(monkeypatch: pytest.MonkeyPatch) -> No
         SodaClient()
 
 
+def test_whitespace_only_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(APP_TOKEN_ENV, " \t\n ")
+
+    with pytest.raises(MissingAppTokenError, match=APP_TOKEN_ENV):
+        SodaClient()
+    with pytest.raises(MissingAppTokenError):
+        SodaClient("   ")
+
+
+def test_token_is_sent_stripped() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[])
+
+    with SodaClient(f"  {DUMMY_APP_KEY}\n", transport=httpx.MockTransport(handler)) as client:
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert seen[0].headers["X-App-Token"] == DUMMY_APP_KEY
+
+
 def test_retries_once_after_429() -> None:
     responses = iter([httpx.Response(429), httpx.Response(200, json=[])])
     sleeps: list[float] = []
@@ -71,6 +97,56 @@ def test_numeric_retry_after_overrides_backoff() -> None:
         client.query(DATASET, "SELECT *", 1, 10)
 
     assert sleeps == [7.0]
+
+
+@pytest.mark.parametrize(("header", "expected_sleep"), [("120", 120.0), ("300", 300.0)])
+def test_retry_after_is_honoured_up_to_the_limit(header: str, expected_sleep: float) -> None:
+    responses = iter(
+        [httpx.Response(429, headers={"Retry-After": header}), httpx.Response(200, json=[])]
+    )
+    sleeps: list[float] = []
+
+    with make_client(lambda request: next(responses), sleeps) as client:
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert sleeps == [expected_sleep]
+
+
+def test_retry_after_above_limit_raises_without_waiting() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(429, headers={"Retry-After": "600"})
+
+    sleeps: list[float] = []
+    with (
+        make_client(handler, sleeps) as client,
+        pytest.raises(RetryAfterTooLongError) as excinfo,
+    ):
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert isinstance(excinfo.value, httpx.HTTPStatusError)
+    assert str(excinfo.value) == (
+        f"HTTP 429 from dataset {DATASET}: Retry-After of 600 s exceeds the 300 s limit; "
+        "not retrying"
+    )
+    assert calls == 1
+    assert sleeps == []
+
+
+@pytest.mark.parametrize("header", ["soon", "-5", "inf", "nan", "Wed, 21 Oct 2026 07:28:00 GMT"])
+def test_invalid_retry_after_falls_back_to_backoff(header: str) -> None:
+    responses = iter(
+        [httpx.Response(503, headers={"Retry-After": header}), httpx.Response(200, json=[])]
+    )
+    sleeps: list[float] = []
+
+    with make_client(lambda request: next(responses), sleeps) as client:
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert sleeps == [1.0]
 
 
 def test_retries_transport_errors() -> None:
@@ -105,6 +181,67 @@ def test_client_error_raises_without_retry() -> None:
 
     assert calls == 1
     assert sleeps == []
+
+
+def test_client_error_includes_api_message() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"message": TYPE_MISMATCH})
+
+    with make_client(handler, []) as client, pytest.raises(httpx.HTTPStatusError) as excinfo:
+        client.query(DATASET, "SELECT date_trunc_ymd(:created_at)", 1, 10)
+
+    message = str(excinfo.value)
+    assert message.splitlines()[0] == f"HTTP 400 from dataset {DATASET}: {TYPE_MISMATCH}"
+    assert excinfo.value.response.status_code == 400
+    assert DUMMY_APP_KEY not in message
+
+
+def test_client_error_appends_api_code() -> None:
+    body = {"code": TYPE_MISMATCH_CODE, "error": True, "message": TYPE_MISMATCH}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json=body)
+
+    with make_client(handler, []) as client, pytest.raises(httpx.HTTPStatusError) as excinfo:
+        client.query(DATASET, "SELECT date_trunc_ymd(:created_at)", 1, 10)
+
+    assert str(excinfo.value) == (
+        f"HTTP 400 from dataset {DATASET}: {TYPE_MISMATCH} ({TYPE_MISMATCH_CODE})"
+    )
+
+
+def test_client_error_with_non_json_body_is_one_truncated_line() -> None:
+    body = "<html>\n<body>" + "x" * 1000 + "</body>\n</html>"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, text=body)
+
+    with make_client(handler, []) as client, pytest.raises(httpx.HTTPStatusError) as excinfo:
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    message = str(excinfo.value)
+    prefix = f"HTTP 400 from dataset {DATASET}: "
+    detail = message.removeprefix(prefix)
+    assert message.startswith(prefix)
+    assert "\n" not in message
+    assert detail.startswith("<html> <body>xxx")
+    assert detail.endswith("…")
+    assert len(detail) == MAX_ERROR_MESSAGE_CHARS
+
+
+def test_error_after_last_attempt_includes_last_api_message() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(500, json={"message": f"attempt {calls}"})
+
+    with make_client(handler, []) as client, pytest.raises(httpx.HTTPStatusError) as excinfo:
+        client.query(DATASET, "SELECT *", 1, 10)
+
+    assert str(excinfo.value) == f"HTTP 500 from dataset {DATASET}: attempt 5"
+    assert calls == 5
 
 
 def test_gives_up_after_max_attempts() -> None:
@@ -150,4 +287,21 @@ def test_pagination_stops_on_short_page() -> None:
         pages = list(client.iter_pages(DATASET, "SELECT * ORDER BY unique_key", page_size=2))
 
     assert [len(page) for page in pages] == [2, 2, 1]
+    assert requested_pages == [1, 2, 3]
+
+
+def test_pagination_ends_on_empty_page_when_rows_fill_pages_exactly() -> None:
+    rows_per_page = {1: 2, 2: 2, 3: 0}
+    requested_pages: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page_number = json.loads(request.content)["page"]["pageNumber"]
+        requested_pages.append(page_number)
+        rows = [{"unique_key": f"{page_number}-{i}"} for i in range(rows_per_page[page_number])]
+        return httpx.Response(200, json=rows)
+
+    with make_client(handler, []) as client:
+        pages = list(client.iter_pages(DATASET, "SELECT * ORDER BY unique_key", page_size=2))
+
+    assert [len(page) for page in pages] == [2, 2]
     assert requested_pages == [1, 2, 3]

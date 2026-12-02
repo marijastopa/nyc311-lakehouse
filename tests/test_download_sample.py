@@ -178,7 +178,7 @@ def test_download_http_error_on_page_2_deletes_part(
     assert not part_of(out).exists()
     assert not out.exists()
     [message] = error_messages(caplog)
-    assert message.startswith("Download failed: HTTPStatusError: Client error '400 Bad Request'")
+    assert message == "Download failed: HTTPStatusError: HTTP 400 from dataset abcd-1234: bad query"
     assert "\n" not in message
     assert not any(is_count(request) for request in api.requests)
 

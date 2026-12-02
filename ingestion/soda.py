@@ -1,4 +1,9 @@
-"""Minimal client for the SODA3 query API of NYC Open Data (Socrata)."""
+"""Minimal client for the SODA3 query API of NYC Open Data (Socrata).
+
+Transient failures (HTTP 429 and 5xx, network errors) are retried with exponential backoff.
+A numeric Retry-After header is honoured up to MAX_RETRY_AFTER_SECONDS (300 s); a longer
+requested delay fails immediately with RetryAfterTooLongError instead of waiting.
+"""
 
 import logging
 import math
@@ -23,6 +28,8 @@ RETRY_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 DEFAULT_MAX_ATTEMPTS = 5
 INITIAL_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
+MAX_RETRY_AFTER_SECONDS = 300.0
+MAX_ERROR_MESSAGE_CHARS = 300
 
 Row = dict[str, Any]
 
@@ -35,13 +42,21 @@ class UnexpectedResponseError(RuntimeError):
     """The API returned a body that does not have the expected shape."""
 
 
+class RetryAfterTooLongError(httpx.HTTPStatusError):
+    """The server asked to wait longer than MAX_RETRY_AFTER_SECONDS before retrying."""
+
+
 def backoff_delay(attempt: int) -> float:
     """Delay before retrying after the given failed attempt (1-based): 1 s, 2 s, 4 s, ..."""
     return min(INITIAL_BACKOFF_SECONDS * 2 ** (attempt - 1), MAX_BACKOFF_SECONDS)
 
 
 def retry_after_seconds(response: httpx.Response) -> float | None:
-    """Numeric Retry-After header value, capped like the backoff. HTTP dates are ignored."""
+    """Numeric Retry-After header value in seconds, or None if it is missing or invalid.
+
+    HTTP dates are not parsed and count as invalid, as do negative and non-finite values.
+    The caller compares the value with MAX_RETRY_AFTER_SECONDS.
+    """
     value = response.headers.get("Retry-After")
     if value is None:
         return None
@@ -51,11 +66,54 @@ def retry_after_seconds(response: httpx.Response) -> float | None:
         return None
     if not math.isfinite(seconds) or seconds < 0:
         return None
-    return min(seconds, MAX_BACKOFF_SECONDS)
+    return seconds
+
+
+def api_error_message(response: httpx.Response) -> str:
+    """One-line, truncated description of an error response, taken from its body.
+
+    SODA3 error bodies are JSON objects with code, error, message, status, data and source:
+    the message is used, followed by the code in parentheses. Any other body is used as text.
+    Only the response body is read, so request headers (and the app token) never appear.
+    """
+    text = ""
+    try:
+        data = response.json()
+    except ValueError:  # not JSON, including an empty body
+        data = None
+    if isinstance(data, dict) and isinstance(data.get("message"), str):
+        text = data["message"]
+        code = data.get("code")
+        if text.strip() and isinstance(code, str) and code.strip():
+            text = f"{text} ({code})"
+    if not text.strip():
+        text = response.text
+    text = " ".join(text.split()) or response.reason_phrase or "no response body"
+    if len(text) > MAX_ERROR_MESSAGE_CHARS:
+        text = text[: MAX_ERROR_MESSAGE_CHARS - 1] + "…"
+    return text
+
+
+def status_error(response: httpx.Response, dataset_id: str) -> httpx.HTTPStatusError:
+    """HTTPStatusError whose first line names the status, the dataset and the API's message."""
+    # The error keeps a reference to the request, whose headers contain the app token:
+    # never log exc.request or its headers. The message itself contains no headers.
+    return httpx.HTTPStatusError(
+        f"HTTP {response.status_code} from dataset {dataset_id}: {api_error_message(response)}",
+        request=response.request,
+        response=response,
+    )
 
 
 class SodaClient:
     """Posts SoQL queries to the SODA3 query endpoint, with retries on transient errors.
+
+    Every request is a POST, but SoQL queries only read data, so repeating a request cannot
+    change anything on the server and retrying it is safe.
+
+    Worst case for one request: DEFAULT_MAX_ATTEMPTS (5) attempts with up to four waits of
+    MAX_RETRY_AFTER_SECONDS each, so about 4 x 300 s = 20 minutes plus the request time
+    before it fails. The Airflow task timeout (Phase 3) must allow for this.
 
     The app token is sent only in the X-App-Token header and is never logged.
     """
@@ -69,10 +127,12 @@ class SodaClient:
         sleep: Callable[[float], None] = time.sleep,
         max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     ) -> None:
-        token = app_token if app_token is not None else os.environ.get(APP_TOKEN_ENV)
+        raw_token = app_token if app_token is not None else os.environ.get(APP_TOKEN_ENV, "")
+        token = raw_token.strip()
         if not token:
             raise MissingAppTokenError(
-                f"{APP_TOKEN_ENV} is not set. Add it to .envrc.local and run `direnv allow`."
+                f"{APP_TOKEN_ENV} is not set or is empty. "
+                "Add it to .envrc.local and run `direnv allow`."
             )
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
@@ -102,7 +162,7 @@ class SodaClient:
     def query(self, dataset_id: str, soql: str, page_number: int, page_size: int) -> list[Row]:
         """Run one SoQL query and return one page of rows (page numbers start at 1)."""
         body = {"query": soql, "page": {"pageNumber": page_number, "pageSize": page_size}}
-        response = self._post(f"/api/v3/views/{dataset_id}/query.json", body)
+        response = self._post(dataset_id, body)
         try:
             data = response.json()
         except ValueError as exc:  # json.JSONDecodeError and UnicodeDecodeError
@@ -134,7 +194,8 @@ class SodaClient:
                 return
             page_number += 1
 
-    def _post(self, path: str, body: dict[str, Any]) -> httpx.Response:
+    def _post(self, dataset_id: str, body: dict[str, Any]) -> httpx.Response:
+        path = f"/api/v3/views/{dataset_id}/query.json"
         for attempt in range(1, self._max_attempts + 1):
             is_last = attempt == self._max_attempts
             try:
@@ -151,10 +212,19 @@ class SodaClient:
                     delay,
                 )
             else:
-                if response.status_code not in RETRY_STATUS_CODES or is_last:
-                    response.raise_for_status()
+                if response.is_success:
                     return response
+                if response.status_code not in RETRY_STATUS_CODES or is_last:
+                    raise status_error(response, dataset_id)
                 retry_after = retry_after_seconds(response)
+                if retry_after is not None and retry_after > MAX_RETRY_AFTER_SECONDS:
+                    raise RetryAfterTooLongError(
+                        f"HTTP {response.status_code} from dataset {dataset_id}: "
+                        f"Retry-After of {retry_after:g} s exceeds the "
+                        f"{MAX_RETRY_AFTER_SECONDS:g} s limit; not retrying",
+                        request=response.request,
+                        response=response,
+                    )
                 delay = retry_after if retry_after is not None else backoff_delay(attempt)
                 logger.warning(
                     "HTTP %d on attempt %d/%d, retrying in %.1f s",
