@@ -34,6 +34,7 @@ from typing import TextIO
 
 import httpx
 
+from ingestion.errors import describe_error
 from ingestion.soda import MissingAppTokenError, Row, SodaClient, UnexpectedResponseError
 
 logger = logging.getLogger(__name__)
@@ -76,15 +77,6 @@ def created_date_filter(start: date, end: date) -> str:
 def default_out_path(dataset_id: str, start: date, end: date) -> Path:
     """Output path derived from the arguments, so different ranges never overwrite each other."""
     return SAMPLE_DIR / f"{dataset_id}_{start.isoformat()}_{end.isoformat()}.jsonl"
-
-
-def describe_error(exc: BaseException) -> str:
-    """Error type and the first line of its message, so each error is logged on one line.
-
-    Some error messages span several lines; only the first is logged.
-    """
-    lines = str(exc).splitlines()
-    return f"{type(exc).__name__}: {lines[0]}" if lines else type(exc).__name__
 
 
 def discard_part(part: Path) -> None:
