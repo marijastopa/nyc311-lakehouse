@@ -33,6 +33,7 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - `erm2-nwe9` is updated once a day. On 2026-12-01 the catalog reported the last data update at 03:05 UTC.
 - In a sample query, records loaded on the same day had identical system timestamps (`:created_at`, `:updated_at`), which suggests they are set per publication batch. This is verified in #9.
 - After the 2026-12-01 update, the newest `created_date` was 2026-11-29 02:06, so the data lags real time by roughly two days. The exact lag and how far back records change are measured in #9.
+- Freshness, row counts and batches are measured automatically every three hours (#18); see [Source measurements](source-measurements.md). On 2026-12-02 the API was served by two backend copies, one of them a full daily batch behind for more than 10 hours, and the undocumented response header `x-soda2-data-out-of-date` named the dataset on every answer from the lagging copy.
 
 ## Sample download (January 2026)
 

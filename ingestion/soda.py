@@ -3,6 +3,9 @@
 Transient failures (HTTP 429 and 5xx, network errors) are retried with exponential backoff.
 A numeric Retry-After header is honoured up to MAX_RETRY_AFTER_SECONDS (300 s); a longer
 requested delay fails immediately with RetryAfterTooLongError instead of waiting.
+
+query_with_metadata() also returns an allowlist of response headers (RESPONSE_METADATA_HEADERS),
+for example which backend copy answered. Request headers are never read.
 """
 
 import logging
@@ -10,6 +13,7 @@ import math
 import os
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, Self
 
@@ -31,7 +35,32 @@ MAX_BACKOFF_SECONDS = 30.0
 MAX_RETRY_AFTER_SECONDS = 300.0
 MAX_ERROR_MESSAGE_CHARS = 300
 
+# Response headers kept as query metadata, by lowercase name. An allowlist, so cookies and any
+# other unexpected header are never stored. The x-soda2-* headers are undocumented: they were
+# present on every SODA3 response on 2026-12-02. The meanings below are observations from
+# small probes that day (3 and 20 requests), not documentation; the values are recorded as
+# data and not relied on by this client.
+RESPONSE_METADATA_HEADERS = frozenset(
+    {
+        "x-soda2-secondary",  # observed: names the backend copy that answered
+        "x-soda2-cached",  # observed: "true" when the same query text was answered before
+        "x-soda2-data-out-of-date",  # observed: lists the dataset when the copy is stale
+        "x-socrata-requestid",
+        "x-socrata-region",
+        "last-modified",  # observed: appears to be the creation time of the cache entry
+        "date",
+    }
+)
+
 Row = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class QueryResult:
+    """One page of rows plus allowlisted metadata of the response that delivered it."""
+
+    rows: list[Row]
+    metadata: dict[str, str]
 
 
 class MissingAppTokenError(RuntimeError):
@@ -39,7 +68,15 @@ class MissingAppTokenError(RuntimeError):
 
 
 class UnexpectedResponseError(RuntimeError):
-    """The API returned a body that does not have the expected shape."""
+    """The API returned a body that does not have the expected shape.
+
+    metadata holds the allowlisted headers of that response (see response_metadata) when the
+    response is known, and is empty otherwise.
+    """
+
+    def __init__(self, message: str, *, metadata: dict[str, str] | None = None) -> None:
+        super().__init__(message)
+        self.metadata: dict[str, str] = dict(metadata) if metadata else {}
 
 
 class RetryAfterTooLongError(httpx.HTTPStatusError):
@@ -94,6 +131,19 @@ def api_error_message(response: httpx.Response) -> str:
     return text
 
 
+def response_metadata(response: httpx.Response) -> dict[str, str]:
+    """Allowlisted response headers by lowercase name, with values exactly as received.
+
+    Headers that are absent are left out. A header sent more than once is joined with ", "
+    (httpx behaviour). Only response headers are read, so the app token cannot appear here.
+    """
+    return {
+        name: value
+        for name in sorted(RESPONSE_METADATA_HEADERS)
+        if (value := response.headers.get(name)) is not None
+    }
+
+
 def status_error(response: httpx.Response, dataset_id: str) -> httpx.HTTPStatusError:
     """HTTPStatusError whose first line names the status, the dataset and the API's message."""
     # The error keeps a reference to the request, whose headers contain the app token:
@@ -111,9 +161,12 @@ class SodaClient:
     Every request is a POST, but SoQL queries only read data, so repeating a request cannot
     change anything on the server and retrying it is safe.
 
-    Worst case for one request: DEFAULT_MAX_ATTEMPTS (5) attempts with up to four waits of
-    MAX_RETRY_AFTER_SECONDS each, so about 4 x 300 s = 20 minutes plus the request time
-    before it fails. The Airflow task timeout (Phase 3) must allow for this.
+    Worst case for one request, from the constants above: DEFAULT_MAX_ATTEMPTS (5) attempts
+    of up to 10 s connect + 120 s read each (DEFAULT_TIMEOUT), 650 s, plus four waits of up to
+    MAX_RETRY_AFTER_SECONDS, 1,200 s: about 1,850 s, or 31 minutes, before it fails. httpx
+    applies the read timeout to each read, not to the whole response, so a response that keeps
+    trickling in can take longer. Task timeouts (Airflow in Phase 3, the measurement workflow)
+    must allow for this.
 
     The app token is sent only in the X-App-Token header and is never logged.
     """
@@ -161,21 +214,37 @@ class SodaClient:
 
     def query(self, dataset_id: str, soql: str, page_number: int, page_size: int) -> list[Row]:
         """Run one SoQL query and return one page of rows (page numbers start at 1)."""
+        return self.query_with_metadata(dataset_id, soql, page_number, page_size).rows
+
+    def query_with_metadata(
+        self, dataset_id: str, soql: str, page_number: int, page_size: int
+    ) -> QueryResult:
+        """Like query(), plus the allowlisted headers of the response (see response_metadata).
+
+        The metadata comes from the final attempt, after any retries. If the query fails with
+        HTTPStatusError, response_metadata(exc.response) gives the same for that final, failed
+        response. If the body is not a JSON list of objects (including invalid JSON),
+        UnexpectedResponseError is raised and carries the same metadata in its metadata
+        attribute.
+        """
         body = {"query": soql, "page": {"pageNumber": page_number, "pageSize": page_size}}
         response = self._post(dataset_id, body)
+        metadata = response_metadata(response)
         try:
             data = response.json()
         except ValueError as exc:  # json.JSONDecodeError and UnicodeDecodeError
             raise UnexpectedResponseError(
                 f"Response from dataset {dataset_id} (HTTP {response.status_code}) "
-                "is not valid JSON"
+                "is not valid JSON",
+                metadata=metadata,
             ) from exc
         if not isinstance(data, list) or not all(isinstance(row, dict) for row in data):
             raise UnexpectedResponseError(
                 f"Expected a JSON list of objects from dataset {dataset_id}, "
-                f"got {type(data).__name__}"
+                f"got {type(data).__name__}",
+                metadata=metadata,
             )
-        return data
+        return QueryResult(rows=data, metadata=metadata)
 
     def iter_pages(self, dataset_id: str, soql: str, page_size: int) -> Iterator[list[Row]]:
         """Yield pages until a page has fewer rows than page_size.

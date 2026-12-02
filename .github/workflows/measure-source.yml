@@ -1,0 +1,227 @@
+name: Measure source
+
+# Repeated measurements of the NYC 311 source (#18), see docs/source-measurements.md.
+# The measure job holds the API token and can only read the repository. The publish job can
+# write to the repository but never sees the API token.
+
+on:
+  schedule:
+    # Every 3 hours at minute 17 (UTC). GitHub delays scheduled runs most often at the start
+    # of an hour, and under high load it may drop them.
+    #
+    # Actions minutes (private repository; billed per job, rounded up to whole minutes):
+    #   measure: about 1 min setup + about 2.5 min measuring (2 count samples), up to about
+    #            4.5 min when one count(*) hits the 120 s read timeout and is retried
+    #            -> 4 to 6 billed minutes
+    #   publish: under 1 min -> 1 billed minute
+    #   8 runs a day x 30.4 days = about 243 runs a month x 5 to 7 min
+    #   = about 1,200 to 1,700 minutes a month
+    # GitHub Free includes 2,000 minutes a month for private repositories, shared with CI.
+    # The estimate is checked on the first workflow_dispatch runs and against billing data
+    # after the first week. Fallback if usage is too high: "17 */4 * * *" (6 runs a day,
+    # about 900 to 1,300 minutes a month).
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+# Nothing by default; each job requests only what it needs.
+permissions: {}
+
+# One run at a time. A run in progress is never cancelled; GitHub keeps at most one pending
+# run and replaces it with a newer one.
+concurrency:
+  group: measure-source
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Measure the source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read # check out main to run the measurement script; nothing is written
+    # 10 min run time budget (--max-minutes default) + the worst case of one query started just
+    # before the budget ran out, from the constants in ingestion/soda.py:
+    #   5 attempts x (10 s connect + 120 s read) + 4 waits x 300 s Retry-After = 1,850 s, ~31 min
+    # + 4 min for setup and upload = 45 min.
+    timeout-minutes: 45
+    outputs:
+      exit_code: ${{ steps.measure.outputs.exit_code }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      # No cache: this job holds the API token, so it does not consume cache entries written
+      # by earlier runs. The cost is a few seconds of download per run.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: false
+
+      # No dev tools (pytest, ruff, ipykernel) in the job that holds the API token.
+      - name: Install runtime dependencies
+        run: uv sync --locked --no-dev
+
+      # set +e: exit code 1 can still mean files were written, so the exit code is kept as an
+      # output, the files are uploaded, and the last step fails the job.
+      # --revision is the commit actually checked out (main), also for a workflow_dispatch
+      # started from another branch, where github.sha would name that branch's commit.
+      - name: Measure
+        id: measure
+        env:
+          # Accepted risk for now (zizmor secrets-outside-env): a repository secret is readable
+          # by any workflow run in this repository, from any branch. Environments with deployment
+          # branches need GitHub Pro for private repositories (pending). Plan: move the token
+          # into an environment `nyc-open-data` limited to main.
+          NYC_OPEN_DATA_APP_TOKEN: ${{ secrets.NYC_OPEN_DATA_APP_TOKEN }}
+        run: |
+          set +e
+          uv run --no-sync python -m ingestion.measure_source \
+            --out-dir measurements-out --revision "$(git rev-parse HEAD)"
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Upload measurement files
+        id: upload
+        if: ${{ !cancelled() && hashFiles('measurements-out/**/*.json') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # run_attempt keeps the name unique when a run is re-run.
+          name: measurements-${{ github.run_id }}-${{ github.run_attempt }}
+          path: measurements-out/
+          if-no-files-found: error
+          retention-days: 7
+
+      # One table row per dataset and section in the run's summary page. jq is preinstalled on
+      # the ubuntu-24.04 runner image. Values taken from the files have "|" and line breaks
+      # replaced by spaces, so they cannot break the Markdown table.
+      - name: Write run summary
+        if: ${{ !cancelled() && hashFiles('measurements-out/**/*.json') != '' }}
+        run: |
+          # The jq program is in single quotes on purpose: $dataset and the like are jq variables.
+          # shellcheck disable=SC2016
+          {
+            echo "| dataset | section | answers | errors | copies that answered | answers flagged out-of-date |"
+            echo "|---|---|---:|---:|---|---:|"
+            find measurements-out -type f -name '*.json' -print0 | sort -z | xargs -0 jq -r '
+              def clean: tostring | gsub("[|\r\n]"; " ");
+              .dataset_id as $dataset
+              | ("freshness", "count", "batches") as $section
+              | .[$section].samples as $samples
+              | ($samples | map(select(has("error") | not))) as $answers
+              | [
+                  ($dataset | clean),
+                  $section,
+                  ($answers | length),
+                  ($samples | map(select(has("error"))) | length),
+                  ($answers
+                    | map(.meta["x-soda2-secondary"] // "unknown" | clean)
+                    | group_by(.) | map("\(.[0]) (\(length))") | join(", ")),
+                  ($answers
+                    | map(select((.meta["x-soda2-data-out-of-date"] // "[]") != "[]")) | length)
+                ]
+              | "| " + (map(tostring) | join(" | ")) + " |"'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail unless the measurement exited with 0
+        if: ${{ !cancelled() && steps.measure.outputs.exit_code != '0' }}
+        env:
+          EXIT_CODE: ${{ steps.measure.outputs.exit_code }}
+        run: |
+          echo "::error::measure_source exited with ${EXIT_CODE:-no exit code}"
+          exit 1
+
+  publish:
+    name: Publish to the measurements branch
+    needs: measure
+    # Also after exit code 1, because the files that were written are still data; never
+    # without an artifact.
+    if: >-
+      ${{ !cancelled()
+          && (needs.measure.outputs.exit_code == '0' || needs.measure.outputs.exit_code == '1')
+          && needs.measure.outputs.artifact_id != '' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # push one commit per run to the measurements branch
+    timeout-minutes: 10
+    steps:
+      - name: Check that the measurements branch exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if ! gh api "repos/${REPOSITORY}/branches/measurements" --silent; then
+            echo "::error::Branch 'measurements' does not exist. Create it as described in docs/source-measurements.md; this workflow never creates it."
+            exit 1
+          fi
+
+      # Downloaded before the checkout below: that checkout writes a token with contents: write
+      # into branch/.git/config, and no third-party action runs while it is on disk.
+      - name: Download measurement files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.measure.outputs.artifact_id }}
+          path: ${{ runner.temp }}/measurements
+
+      # This job pushes, so it keeps the checkout credentials (unlike the measure job). The
+      # job uploads no artifacts and runs no third-party action after this step.
+      - name: Check out the measurements branch only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: measurements
+          path: branch
+          persist-credentials: true # zizmor: ignore[artipacked] push needs it; no artifacts or actions after it
+
+      # Only files whose path matches the expected layout are copied, each is added by name,
+      # and an already published file is never changed. The last four path components are
+      # used, so the step does not depend on whether the download adds a directory level.
+      - name: Commit and push
+        working-directory: branch
+        env:
+          SOURCE: ${{ runner.temp }}/measurements
+        run: |
+          set -euo pipefail
+          pattern='^[a-z0-9]{4}-[a-z0-9]{4}/[0-9]{4}/[0-9]{2}/([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z)\.json$'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          run_start=""
+          files=0
+          while IFS= read -r -d '' file; do
+            relative=$(printf '%s\n' "$file" | awk -F/ '{print $(NF-3) "/" $(NF-2) "/" $(NF-1) "/" $NF}')
+            if ! [[ "$relative" =~ $pattern ]]; then
+              echo "::error::Unexpected file in the artifact: ${relative}"
+              exit 1
+            fi
+            stamp="${BASH_REMATCH[1]}"
+            if [[ -n "$run_start" && "$stamp" != "$run_start" ]]; then
+              echo "::error::Files from different runs in one artifact: ${run_start} and ${stamp}"
+              exit 1
+            fi
+            run_start="$stamp"
+            if [[ -e "$relative" ]] && ! cmp -s "$file" "$relative"; then
+              echo "::error::${relative} is already published with different content"
+              exit 1
+            fi
+            mkdir -p "$(dirname "$relative")"
+            cp "$file" "$relative"
+            git add -- "$relative"
+            files=$((files + 1))
+          done < <(find "$SOURCE" -type f -name '*.json' -print0 | sort -z)
+
+          if [[ "$files" -eq 0 ]]; then
+            echo "::error::The artifact contains no measurement files"
+            exit 1
+          fi
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit: run ${run_start} is already published"
+            exit 0
+          fi
+          git commit -m "chore(measurements): add run ${run_start}"
+          if ! git push origin HEAD:measurements; then
+            echo "Push rejected; rebasing once and retrying"
+            git pull --rebase origin measurements
+            git push origin HEAD:measurements
+          fi
