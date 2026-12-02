@@ -13,6 +13,7 @@ from ingestion.soda import (
     RetryAfterTooLongError,
     SodaClient,
     UnexpectedResponseError,
+    response_metadata,
 )
 
 DUMMY_APP_KEY = "dummy-value-for-tests"
@@ -305,3 +306,106 @@ def test_pagination_ends_on_empty_page_when_rows_fill_pages_exactly() -> None:
 
     assert [len(page) for page in pages] == [2, 2]
     assert requested_pages == [1, 2, 3]
+
+
+# Header names as a server might send them (mixed case), with values observed on 2026-12-02.
+SODA_HEADERS = {
+    "X-SODA2-Secondary": "pg.pg14-c-fedramp-prod",
+    "X-SODA2-Cached": "false",
+    "X-SODA2-Data-Out-Of-Date": '["erm2-nwe9"]',
+    "X-Socrata-RequestId": "abc123",
+    "X-Socrata-Region": "aws-us-east-1-fedramp-prod",
+    "Last-Modified": "Wed, 02 Dec 2026 18:17:01 GMT",
+    "Date": "Wed, 02 Dec 2026 18:17:01 GMT",
+}
+EXPECTED_METADATA = {name.lower(): value for name, value in SODA_HEADERS.items()}
+
+
+def test_query_with_metadata_keeps_only_allowlisted_headers() -> None:
+    extra = {"Set-Cookie": "session=secret", "Server": "nginx", "X-Other": "1"}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[{"m": "x"}], headers={**SODA_HEADERS, **extra})
+
+    with make_client(handler, []) as client:
+        result = client.query_with_metadata(DATASET, "SELECT max(:updated_at) AS m", 1, 1)
+
+    assert result.rows == [{"m": "x"}]
+    assert result.metadata == EXPECTED_METADATA
+
+
+def test_query_with_metadata_leaves_out_absent_headers() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[], headers={"X-SODA2-Secondary": "pg.pg13-a-fedramp-prod"})
+
+    with make_client(handler, []) as client:
+        result = client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert result.metadata == {"x-soda2-secondary": "pg.pg13-a-fedramp-prod"}
+
+
+def test_metadata_comes_from_final_attempt() -> None:
+    responses = iter(
+        [
+            httpx.Response(503, headers={"X-SODA2-Secondary": "copy-a"}),
+            httpx.Response(200, json=[], headers={"X-SODA2-Secondary": "copy-b"}),
+        ]
+    )
+
+    with make_client(lambda request: next(responses), []) as client:
+        result = client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert result.metadata == {"x-soda2-secondary": "copy-b"}
+
+
+def test_metadata_never_contains_the_token() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        # A server echoing the request header back must not get it into the metadata.
+        echoed = {"X-App-Token": request.headers["X-App-Token"]}
+        return httpx.Response(200, json=[], headers={**SODA_HEADERS, **echoed})
+
+    with make_client(handler, []) as client:
+        result = client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert DUMMY_APP_KEY not in json.dumps(result.metadata)
+    assert result.metadata == EXPECTED_METADATA
+
+
+def test_metadata_of_failed_response_via_status_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"message": TYPE_MISMATCH}, headers=SODA_HEADERS)
+
+    with make_client(handler, []) as client, pytest.raises(httpx.HTTPStatusError) as excinfo:
+        client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert response_metadata(excinfo.value.response) == EXPECTED_METADATA
+
+
+def test_query_returns_the_same_rows_as_query_with_metadata() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[{"unique_key": "1"}], headers=SODA_HEADERS)
+
+    with make_client(handler, []) as client:
+        rows = client.query(DATASET, "SELECT *", 1, 10)
+        result = client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert rows == result.rows == [{"unique_key": "1"}]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b'{"message": "not a list"}', b"<html>maintenance</html>"],
+    ids=["non-list JSON", "invalid JSON"],
+)
+def test_unexpected_response_error_carries_metadata(body: bytes) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers=SODA_HEADERS, content=body)
+
+    with make_client(handler, []) as client, pytest.raises(UnexpectedResponseError) as excinfo:
+        client.query_with_metadata(DATASET, "SELECT *", 1, 10)
+
+    assert excinfo.value.metadata == EXPECTED_METADATA
+
+
+def test_unexpected_response_error_metadata_defaults_to_empty() -> None:
+    assert UnexpectedResponseError("Unexpected count(*) response: []").metadata == {}
