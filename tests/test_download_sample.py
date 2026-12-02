@@ -203,6 +203,46 @@ def test_download_interrupted_deletes_part_and_reraises(tmp_path: Path) -> None:
     assert not out.exists()
 
 
+def test_download_interrupted_during_count_keeps_part_and_reraises(tmp_path: Path) -> None:
+    api = FakeApi(make_rows(5))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if is_count(request):
+            raise KeyboardInterrupt
+        return api(request)
+
+    out = tmp_path / "sample.jsonl"
+
+    with pytest.raises(KeyboardInterrupt):
+        run_download(handler, out)
+
+    assert len(part_of(out).read_text(encoding="utf-8").splitlines()) == 5
+    assert not out.exists()
+
+
+def test_download_failure_leaves_existing_out_untouched(tmp_path: Path) -> None:
+    out = tmp_path / "sample.jsonl"
+    out.write_text("old\n", encoding="utf-8")
+
+    assert run_download(FakeApi(make_rows(5), count=6), out) == 1
+
+    assert out.read_text(encoding="utf-8") == "old\n"
+
+
+def test_download_unwritable_parent_fails_cleanly(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    blocker = tmp_path / "blocker"
+    blocker.write_text("a regular file where the output directory should be\n", encoding="utf-8")
+    out = blocker / "sample.jsonl"
+
+    assert run_download(FakeApi(make_rows(5)), out) == 1
+
+    [message] = error_messages(caplog)
+    assert message.startswith("Download failed:")
+    assert not part_of(out).exists()
+
+
 def test_download_count_query_failure_keeps_part(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -12,7 +12,8 @@ An existing <out> is replaced only by a verified download.
 Exit codes:
   0  The download was written, verified and renamed to <out>. This includes an empty result,
      which is logged as a warning.
-  1  The download failed or could not be verified. A failed download deletes <out>.part.
+  1  The download failed or could not be verified. A failed download deletes <out>.part;
+     if that deletion itself fails, a warning is logged.
      If <out>.part exists afterwards, it holds a complete download that was not verified
      (count mismatch, duplicate keys, or a failed count(*) query) and is kept for inspection.
   2  Usage or configuration error: invalid arguments (argparse exits with 2) or a missing
@@ -86,6 +87,18 @@ def describe_error(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {lines[0]}" if lines else type(exc).__name__
 
 
+def discard_part(part: Path) -> None:
+    """Delete an unfinished <out>.part file.
+
+    Called while another error is being handled, so a failure here is logged as a warning
+    instead of raised: the original error must be the one that is reported or re-raised.
+    """
+    try:
+        part.unlink(missing_ok=True)
+    except OSError as exc:
+        logger.warning("Could not delete %s: %s", part, describe_error(exc))
+
+
 def write_rows(pages: Iterable[list[Row]], out: TextIO) -> WriteStats:
     """Write rows as JSON Lines and count unique_key values that occur more than once.
 
@@ -139,18 +152,25 @@ def download(
     where = created_date_filter(start, end)
     select_soql = f"SELECT * WHERE {where} ORDER BY unique_key"
 
-    logger.info("Downloading %s, created_date in [%s, %s), to %s", dataset_id, start, end, part)
+    # Before the guarded block: if the directory cannot be created, no <out>.part exists yet,
+    # so there is nothing to clean up.
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        logger.error("Download failed: %s", describe_error(exc))
+        return 1
+
+    logger.info("Downloading %s, created_date in [%s, %s), to %s", dataset_id, start, end, part)
+    try:
         with part.open("w", encoding="utf-8") as f:
             stats = write_rows(client.iter_pages(dataset_id, select_soql, page_size), f)
     except DOWNLOAD_ERRORS as exc:
-        part.unlink(missing_ok=True)
-        logger.error("Download failed: %s. Deleted %s", describe_error(exc), part)
+        logger.error("Download failed: %s", describe_error(exc))
+        discard_part(part)
         return 1
     except BaseException:
         # Interruptions and unexpected errors must not leave a partial file behind either.
-        part.unlink(missing_ok=True)
+        discard_part(part)
         raise
 
     if stats.rows == 0:
