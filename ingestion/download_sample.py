@@ -7,17 +7,31 @@ data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl.
 
 The file is written as <out>.part and renamed to <out> only after verification:
 the row count matches a count(*) query with the same filter, and every unique_key is unique.
-If verification fails, <out>.part is kept for inspection and the exit status is 1.
+An existing <out> is replaced only by a verified download.
+
+Exit codes:
+  0  The download was written, verified and renamed to <out>. This includes an empty result,
+     which is logged as a warning.
+  1  The download failed or could not be verified. A failed download deletes <out>.part.
+     If <out>.part exists afterwards, it holds a complete download that was not verified
+     (count mismatch, duplicate keys, or a failed count(*) query) and is kept for inspection.
+  2  Usage or configuration error: invalid arguments (argparse exits with 2) or a missing
+     app token.
+
+An interruption (Ctrl-C) while pages are fetched deletes <out>.part. An interruption during
+the count(*) query keeps it, because all pages were already written.
 """
 
 import argparse
 import json
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import TextIO
+
+import httpx
 
 from ingestion.soda import MissingAppTokenError, Row, SodaClient, UnexpectedResponseError
 
@@ -28,6 +42,16 @@ DEFAULT_START = date(2026, 1, 1)
 DEFAULT_END = date(2026, 2, 1)
 DEFAULT_PAGE_SIZE = 10_000
 SAMPLE_DIR = Path("data/sample")
+
+
+class MissingUniqueKeyError(ValueError):
+    """A row returned by the API has no unique_key."""
+
+
+# Expected failures get one log line and exit code 1. Anything else is a bug and propagates
+# with its traceback.
+DOWNLOAD_ERRORS = (httpx.HTTPError, UnexpectedResponseError, MissingUniqueKeyError, OSError)
+VERIFY_ERRORS = (httpx.HTTPError, UnexpectedResponseError)
 
 
 @dataclass(frozen=True)
@@ -53,15 +77,32 @@ def default_out_path(dataset_id: str, start: date, end: date) -> Path:
     return SAMPLE_DIR / f"{dataset_id}_{start.isoformat()}_{end.isoformat()}.jsonl"
 
 
+def describe_error(exc: BaseException) -> str:
+    """Error type and the first line of its message, so each error is logged on one line.
+
+    httpx status errors, for example, add a second line with a documentation link.
+    """
+    lines = str(exc).splitlines()
+    return f"{type(exc).__name__}: {lines[0]}" if lines else type(exc).__name__
+
+
 def write_rows(pages: Iterable[list[Row]], out: TextIO) -> WriteStats:
-    """Write rows as JSON Lines and count unique_key values that occur more than once."""
+    """Write rows as JSON Lines and count unique_key values that occur more than once.
+
+    Raises MissingUniqueKeyError, naming the row (1-based, in API order), for a row without
+    unique_key.
+    """
     seen: set[str] = set()
     duplicated: set[str] = set()
     rows = 0
-    for page in pages:
+    for page_number, page in enumerate(pages, start=1):
         for row in page:
             if rows == 0 and ":updated_at" not in row:
                 logger.warning("The first row has no :updated_at system field")
+            if "unique_key" not in row:
+                raise MissingUniqueKeyError(
+                    f"Row {rows + 1} (page {page_number}) has no unique_key"
+                )
             key = row["unique_key"]
             if key in seen:
                 duplicated.add(key)
@@ -80,6 +121,69 @@ def fetch_count(client: SodaClient, dataset_id: str, where: str) -> int:
         return int(rows[0]["row_count"])
     except (IndexError, KeyError, ValueError) as exc:
         raise UnexpectedResponseError(f"Unexpected count(*) response: {rows!r}") from exc
+
+
+def download(
+    client: SodaClient,
+    dataset_id: str,
+    start: date,
+    end: date,
+    page_size: int,
+    out: Path,
+) -> int:
+    """Download, verify and rename to out; return the exit code (see the module docstring).
+
+    The caller owns the client and closes it.
+    """
+    part = out.with_name(out.name + ".part")
+    where = created_date_filter(start, end)
+    select_soql = f"SELECT * WHERE {where} ORDER BY unique_key"
+
+    logger.info("Downloading %s, created_date in [%s, %s), to %s", dataset_id, start, end, part)
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with part.open("w", encoding="utf-8") as f:
+            stats = write_rows(client.iter_pages(dataset_id, select_soql, page_size), f)
+    except DOWNLOAD_ERRORS as exc:
+        part.unlink(missing_ok=True)
+        logger.error("Download failed: %s. Deleted %s", describe_error(exc), part)
+        return 1
+    except BaseException:
+        # Interruptions and unexpected errors must not leave a partial file behind either.
+        part.unlink(missing_ok=True)
+        raise
+
+    if stats.rows == 0:
+        logger.warning("No rows matched the filter; check the dataset ID and dates")
+
+    # From here on <out>.part is complete, so it is kept if anything goes wrong, including
+    # an interruption.
+    try:
+        expected = fetch_count(client, dataset_id, where)
+    except VERIFY_ERRORS as exc:
+        logger.error(
+            "Download could not be verified: count(*) failed: %s. Keeping %s for inspection",
+            describe_error(exc),
+            part,
+        )
+        return 1
+
+    logger.info("Rows written: %d; rows reported by count(*): %d", stats.rows, expected)
+    verified = True
+    if stats.rows != expected:
+        logger.error("Row count mismatch: wrote %d, expected %d", stats.rows, expected)
+        verified = False
+    if stats.duplicated_keys:
+        logger.error("%d unique_key values occur more than once", stats.duplicated_keys)
+        verified = False
+    if not verified:
+        logger.error("Download not verified; keeping %s for inspection", part)
+        return 1
+
+    logger.info("Verified: %d rows, matching count(*), 0 duplicate keys", stats.rows)
+    part.replace(out)
+    logger.info("Wrote %s", out)
+    return 0
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -114,53 +218,22 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    client_factory: Callable[[], SodaClient] = SodaClient,
+) -> int:
+    """Parse arguments, create the client and run the download. Returns the exit code."""
     args = parse_args(argv)
     out: Path = args.out or default_out_path(args.dataset, args.start, args.end)
-    part = out.with_name(out.name + ".part")
-    where = created_date_filter(args.start, args.end)
-    select_soql = f"SELECT * WHERE {where} ORDER BY unique_key"
 
     try:
-        client = SodaClient()
+        client = client_factory()
     except MissingAppTokenError as exc:
         logger.error("%s", exc)
         return 2
 
     with client:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        logger.info(
-            "Downloading %s, created_date in [%s, %s), to %s",
-            args.dataset,
-            args.start,
-            args.end,
-            part,
-        )
-        try:
-            with part.open("w", encoding="utf-8") as f:
-                stats = write_rows(client.iter_pages(args.dataset, select_soql, args.page_size), f)
-        except BaseException:
-            # An interrupted or failed download must not leave a file behind.
-            part.unlink(missing_ok=True)
-            raise
-        expected = fetch_count(client, args.dataset, where)
-
-    logger.info("Rows written: %d; rows reported by count(*): %d", stats.rows, expected)
-    verified = True
-    if stats.rows != expected:
-        logger.error("Row count mismatch: wrote %d, expected %d", stats.rows, expected)
-        verified = False
-    if stats.duplicated_keys:
-        logger.error("%d unique_key values occur more than once", stats.duplicated_keys)
-        verified = False
-    if not verified:
-        logger.error("Download not verified; keeping %s for inspection", part)
-        return 1
-
-    logger.info("Verified: %d rows, matching count(*), 0 duplicate keys", stats.rows)
-    part.replace(out)
-    logger.info("Wrote %s", out)
-    return 0
+        return download(client, args.dataset, args.start, args.end, args.page_size, out)
 
 
 if __name__ == "__main__":
