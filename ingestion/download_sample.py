@@ -34,6 +34,7 @@ from typing import TextIO
 
 import httpx
 
+from ingestion.cli import dataset_id_arg
 from ingestion.errors import describe_error
 from ingestion.soda import MissingAppTokenError, Row, SodaClient, UnexpectedResponseError
 
@@ -202,7 +203,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Download NYC 311 service requests for a date range to JSON Lines."
     )
-    parser.add_argument("--dataset", default=DEFAULT_DATASET, help="SODA dataset ID")
+    parser.add_argument(
+        "--dataset", type=dataset_id_arg, default=DEFAULT_DATASET, help="SODA dataset ID"
+    )
     parser.add_argument(
         "--start",
         type=date.fromisoformat,

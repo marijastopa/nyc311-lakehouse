@@ -337,3 +337,15 @@ def test_main_rejects_start_not_before_end() -> None:
         main(["--start", "2026-02-01", "--end", "2026-01-01"], client_factory=no_client)
 
     assert excinfo.value.code == 2
+
+
+def test_main_rejects_invalid_dataset_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The ID becomes part of the default output path, so "../etc" must never get that far.
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--dataset", "../etc", "--out", str(tmp_path / "x.jsonl")], client_factory=no_client)
+
+    assert excinfo.value.code == 2
+    assert "Invalid dataset ID '../etc'" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []

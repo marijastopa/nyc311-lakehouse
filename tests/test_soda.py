@@ -14,6 +14,7 @@ from ingestion.soda import (
     SodaClient,
     UnexpectedResponseError,
     response_metadata,
+    validate_dataset_id,
 )
 
 DUMMY_APP_KEY = "dummy-value-for-tests"
@@ -409,3 +410,30 @@ def test_unexpected_response_error_carries_metadata(body: bytes) -> None:
 
 def test_unexpected_response_error_metadata_defaults_to_empty() -> None:
     assert UnexpectedResponseError("Unexpected count(*) response: []").metadata == {}
+
+
+INVALID_DATASET_IDS = ["../x", "abcd1234", "ABCD-1234", "abcd-1234/../x", "abcd-12345", ""]
+
+
+@pytest.mark.parametrize("dataset_id", INVALID_DATASET_IDS)
+def test_invalid_dataset_id_is_rejected_before_any_request(dataset_id: str) -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=[])
+
+    with make_client(handler, []) as client:
+        with pytest.raises(ValueError, match="Invalid dataset ID"):
+            client.query(dataset_id, "SELECT *", 1, 10)
+        with pytest.raises(ValueError, match="Invalid dataset ID"):
+            client.query_with_metadata(dataset_id, "SELECT *", 1, 10)
+        with pytest.raises(ValueError, match="Invalid dataset ID"):
+            list(client.iter_pages(dataset_id, "SELECT * ORDER BY unique_key", page_size=2))
+
+    assert requests == []
+
+
+def test_valid_dataset_ids_pass_validation() -> None:
+    assert validate_dataset_id("erm2-nwe9") == "erm2-nwe9"
+    assert validate_dataset_id("76ig-c548") == "76ig-c548"

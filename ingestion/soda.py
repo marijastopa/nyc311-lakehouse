@@ -11,6 +11,7 @@ for example which backend copy answered. Request headers are never read.
 import logging
 import math
 import os
+import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -23,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 BASE_URL = "https://data.cityofnewyork.us"
 APP_TOKEN_ENV = "NYC_OPEN_DATA_APP_TOKEN"  # noqa: S105 - variable name, not a secret
+
+# Socrata dataset IDs ("four-four"), for example erm2-nwe9.
+DATASET_ID_PATTERN = re.compile(r"[a-z0-9]{4}-[a-z0-9]{4}")
 
 # Large pages are slow: in the first real download the first 10,000-row page took about 40 s
 # and one request exceeded 60 s, so reads get far more time than connects.
@@ -81,6 +85,17 @@ class UnexpectedResponseError(RuntimeError):
 
 class RetryAfterTooLongError(httpx.HTTPStatusError):
     """The server asked to wait longer than MAX_RETRY_AFTER_SECONDS before retrying."""
+
+
+def validate_dataset_id(dataset_id: str) -> str:
+    """Return dataset_id if it has the Socrata four-four form (abcd-1234); else ValueError.
+
+    The ID becomes part of the request path (and of output file paths in the command-line
+    tools), so anything else, such as "../x", is rejected before a request is sent.
+    """
+    if not DATASET_ID_PATTERN.fullmatch(dataset_id):
+        raise ValueError(f"Invalid dataset ID {dataset_id!r}: expected the form abcd-1234")
+    return dataset_id
 
 
 def backoff_delay(attempt: int) -> float:
@@ -227,6 +242,7 @@ class SodaClient:
         UnexpectedResponseError is raised and carries the same metadata in its metadata
         attribute.
         """
+        validate_dataset_id(dataset_id)
         body = {"query": soql, "page": {"pageNumber": page_number, "pageSize": page_size}}
         response = self._post(dataset_id, body)
         metadata = response_metadata(response)
@@ -251,7 +267,12 @@ class SodaClient:
 
         The query needs an explicit ORDER BY: SODA results have no implicit order, so paging
         without one is not stable.
+
+        A short or empty page can also come from a lagging backend copy, so it does not prove
+        the end of the data (#26). Callers must verify the total, for example against a
+        count(*) query, as download_sample does.
         """
+        validate_dataset_id(dataset_id)
         if page_size < 1:
             raise ValueError("page_size must be at least 1")
         page_number = 1
