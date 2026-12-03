@@ -9,17 +9,9 @@ on:
     # Every 3 hours at minute 17 (UTC). GitHub delays scheduled runs most often at the start
     # of an hour, and under high load it may drop them.
     #
-    # Actions minutes (private repository; billed per job, rounded up to whole minutes):
-    #   measure: about 1 min setup + about 2.5 min measuring (2 count samples), up to about
-    #            4.5 min when one count(*) hits the 120 s read timeout and is retried
-    #            -> 4 to 6 billed minutes
-    #   publish: under 1 min -> 1 billed minute
-    #   8 runs a day x 30.4 days = about 243 runs a month x 5 to 7 min
-    #   = about 1,200 to 1,700 minutes a month
-    # GitHub Free includes 2,000 minutes a month for private repositories, shared with CI.
-    # The estimate is checked on the first workflow_dispatch runs and against billing data
-    # after the first week. Fallback if usage is too high: "17 */4 * * *" (6 runs a day,
-    # about 900 to 1,300 minutes a month).
+    # Cost: the repository is public, and "the use of standard GitHub-hosted runners is free
+    # ... in public repositories" (GitHub docs, "GitHub Actions billing"). The artifacts are
+    # small JSON files, kept only for retention-days: 7 (see the upload step).
     - cron: "17 */3 * * *"
   workflow_dispatch:
 
@@ -36,6 +28,11 @@ jobs:
   measure:
     name: Measure the source
     runs-on: ubuntu-24.04
+    # The API token is an environment secret. The environment's deployment branches are
+    # limited to main, so a run from any other branch never gets the token. Each run creates
+    # a deployment entry; deployment: false is not used because the docs do not say whether
+    # deployment branch policies still apply in that mode (docs/repository-settings.md).
+    environment: nyc-open-data
     permissions:
       contents: read # check out main to run the measurement script; nothing is written
     # 10 min run time budget (--max-minutes default) + the worst case of one query started just
@@ -72,10 +69,7 @@ jobs:
       - name: Measure
         id: measure
         env:
-          # Accepted risk for now (zizmor secrets-outside-env): a repository secret is readable
-          # by any workflow run in this repository, from any branch. Environments with deployment
-          # branches need GitHub Pro for private repositories (pending). Plan: move the token
-          # into an environment `nyc-open-data` limited to main.
+          # From the nyc-open-data environment (see the environment comment above).
           NYC_OPEN_DATA_APP_TOKEN: ${{ secrets.NYC_OPEN_DATA_APP_TOKEN }}
         run: |
           set +e
