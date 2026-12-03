@@ -39,3 +39,7 @@ This ADR replaces the permissions bullet of ADR 0009; the rest of ADR 0009 stays
 - Pushing with a personal access token or a deploy key: one more long-lived secret to manage.
 - Keeping the results only as workflow artifacts: artifacts expire, and the measurements must be kept for months.
 - External storage such as an object store: more credentials and costs for a small amount of data.
+
+## Update 2026-12-03
+
+The repository is public since 2026-12-03 (#29). The API token is now a secret of the environment `nyc-open-data`, whose deployment branches are limited to `main`; the `measure` job references that environment, and the repository secret is deleted after the first verified run. The negative consequence above about the repository secret therefore no longer applies. Repository rulesets without bypass actors ([ADR 0011](0011-repository-rulesets.md)) additionally keep the `contents: write` token of the `publish` job away from `main`. The decision of this ADR is unchanged.

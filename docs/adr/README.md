@@ -14,3 +14,4 @@ An Architecture Decision Record (ADR) is a short document that captures one sign
 | [0008](0008-airflow-with-kubernetespodoperator.md) | Orchestration with Airflow 3 and KubernetesPodOperator | Accepted |
 | [0009](0009-supply-chain-security-baseline.md) | Supply-chain security baseline | Accepted, partly superseded by 0010 |
 | [0010](0010-workflow-permissions.md) | Workflow permissions | Accepted |
+| [0011](0011-repository-rulesets.md) | Repository rulesets | Accepted |
