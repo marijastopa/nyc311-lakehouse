@@ -58,7 +58,8 @@ jobs:
           version: "0.13.10"
           enable-cache: false
 
-      # No dev tools (pytest, ruff, ipykernel) in the job that holds the API token.
+      # No dev group (pytest, ruff, ipykernel, and the notebook libraries duckdb and pandas)
+      # in the job that holds the API token: only httpx and its dependencies are installed.
       - name: Install runtime dependencies
         run: uv sync --locked --no-dev
 

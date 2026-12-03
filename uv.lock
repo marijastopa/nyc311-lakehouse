@@ -323,28 +323,26 @@ name = "nyc311-lakehouse"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "duckdb" },
     { name = "httpx" },
-    { name = "pandas" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "duckdb" },
     { name = "ipykernel" },
+    { name = "pandas" },
     { name = "pytest" },
     { name = "ruff" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "duckdb", specifier = ">=2.0.1" },
-    { name = "httpx", specifier = ">=0.29.0" },
-    { name = "pandas", specifier = ">=3.1.2" },
-]
+requires-dist = [{ name = "httpx", specifier = ">=0.29.0" }]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "duckdb", specifier = ">=2.0.1" },
     { name = "ipykernel", specifier = ">=7.4.0" },
+    { name = "pandas", specifier = ">=3.1.2" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = "==0.17.6" },
 ]
