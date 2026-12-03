@@ -12,4 +12,4 @@ Please include a description of the issue, steps to reproduce it, and its potent
 
 ## Security practices
 
-The security baseline of this project is described in [ADR 0009](docs/adr/0009-supply-chain-security-baseline.md). In short: signed commits, secret scanning with gitleaks in pre-commit and CI, GitHub Actions and pre-commit hooks pinned to commit SHAs, least-privilege CI permissions, and no plaintext secrets in the repository.
+The security baseline of this project is described in [ADR 0009](docs/adr/0009-supply-chain-security-baseline.md). In short: signed commits, secret scanning with gitleaks in pre-commit and CI, GitHub Actions and pre-commit hooks pinned to commit SHAs, least-privilege CI permissions, and no plaintext secrets in the repository. Dependabot alerts, GitHub secret scanning with push protection and rulesets that protect `main` are enabled; see [docs/repository-settings.md](docs/repository-settings.md).

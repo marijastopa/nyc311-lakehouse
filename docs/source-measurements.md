@@ -78,20 +78,25 @@ The example comes from a local run with uncommitted changes, so its `revision` i
 - **Branch:** `measurements`, an orphan branch that holds data only. Code and documentation stay on `main`.
 - **Layout:** `<dataset>/<YYYY>/<MM>/<run start as YYYY-MM-DDTHHMMSSZ>.json`, for example `erm2-nwe9/2026/12/2026-12-02T181700Z.json`.
 - **Commits:** one per run, `chore(measurements): add run <run start>`, made by `github-actions[bot]`. The bot commits are unsigned; only the initial commit, which adds the branch README, is signed.
-- **Integrity:** the workflow never changes a published file; it refuses to overwrite a file with different content. Protection of the branch itself (no force pushes, no deletion) is tracked in #29.
+- **Integrity:** the workflow never changes a published file; it refuses to overwrite a file with different content. The `measurements` ruleset blocks force pushes and deletion of the branch for everyone, including the owner ([repository settings](repository-settings.md), ADR 0011).
 
 **Reading the data locally.** Never check out `measurements` in the main working tree. It is an orphan branch, so a checkout would remove every tracked file from the working tree while leaving ignored files such as `.envrc.local` and `data/` in place. Instead:
 
 ```bash
 git fetch origin measurements
+```
 
-# Option 1: a snapshot under data/ (git-ignored), convenient for notebooks
+Option 1, a snapshot under `data/` (git-ignored), convenient for notebooks:
+
+```bash
 mkdir -p data/measurements/branch
 git archive origin/measurements | tar -x -C data/measurements/branch
+```
 
-# Option 2: a separate worktree outside the repository folder
+Option 2, a separate worktree outside the repository folder. Read the files in `../nyc311-measurements-read`, then remove the worktree:
+
+```bash
 git worktree add --detach ../nyc311-measurements-read origin/measurements
-# ... read the files ...
 git worktree remove ../nyc311-measurements-read
 ```
 
@@ -116,11 +121,17 @@ These are observations from manual probes and two manual runs of the script on o
 - **Duration.** A full `count(*)` on `erm2-nwe9` took 2.1 to 128.1 s across both manual runs (2.1 to 44.3 s in the first), including one read timeout followed by a successful retry. In the second run, which used 5 count samples, `count(*)` took about 80% of the run time. Freshness and batch samples took 0.2 to 1.4 s, apart from two outliers: 16.7 s (the first request of the first run) and 32.9 s (freshness sample 2 of the second run, answered by pg14-c).
 - **History dataset.** `76ig-c548`: last change (`max(:updated_at)`) 2025-12-24T20:34:02.526Z; `count(*)` 22,613,917 on both copies.
 
+## Observations on scheduled runs
+
+- **No scheduled runs while the repository was private.** From 2026-12-02 19:50 UTC until the repository became public on 2026-12-03, GitHub created no schedule-triggered run of `measure-source` (the Actions API returned `total_count` 0 for `event=schedule`), although the workflow was active and runs started with `workflow_dispatch` worked. Disabling and re-enabling the workflow did not help. Community reports from 2026 describe the same for private repositories on the free plan; GitHub's documentation does not state it. The cause is unconfirmed.
+
 ## Methodology and limitations
 
 - **Batch sizes are lower bounds.** `:updated_at` keeps only the last change of a record. A record that changes again in a later batch disappears from the earlier batch's group. RQ1 therefore uses, for each batch, the first run after its publication.
 - **Three-hour resolution.** A batch is seen up to three hours after publication, and a short inconsistency between copies can fall between two runs.
 - **Scheduled runs can be late or missing.** GitHub may delay scheduled runs, especially at the start of an hour, and may drop them under high load. `started_at` in each file is the real time of the run; the schedule is not.
+- **Gap at the start.** From 2026-12-02 19:50 UTC until the first scheduled run, the branch contains only manually started runs (see "Observations on scheduled runs").
+- **Inactivity rule for public repositories.** "In a public repository, scheduled workflows are automatically disabled when no repository activity has occurred in 60 days" (GitHub docs). The 60 days count from the last repository activity, so 2027-02-01 (60 days after the switch to public on 2026-12-03) is only the earliest possible date. A merge to `main` very likely counts as activity, but the docs do not define activity, and it is unknown whether the bot commits to `measurements` count.
 - **Outliers in `elapsed_ms`.** Individual samples can take much longer than usual for reasons not visible to the client (32.9 s for a freshness sample on 2026-12-02). The first sample of a run also includes connection setup.
 - **`revision` is exact only for workflow runs.** The workflow checks out a commit and records it. A local run records `HEAD` and cannot see uncommitted changes.
 - **Retries are not visible in the files.** The client retries transient failures, and `elapsed_ms` includes those retries. A retry shows up only indirectly (for example `elapsed_ms` above 120,000, the read timeout) and in the workflow logs, which GitHub deletes after its retention period. Recording attempts per sample would need a client change and is deliberately out of scope.
@@ -141,12 +152,12 @@ The measurement runs until **2027-01-31**. Then the data is reviewed, and the me
 ## Workflow security
 
 - **Two jobs with least privilege.** The workflow has no permissions by default.
-  - `measure` has `contents: read` and holds the API token, only in the environment of the one step that runs the script. It installs no dev dependencies, uses no cache, and keeps no Git credentials (`persist-credentials: false`).
+  - `measure` has `contents: read` and gets the API token from the GitHub environment `nyc-open-data`, whose deployment branches are limited to `main`; only the one step that runs the script sees it. It installs no dev dependencies, uses no cache, and keeps no Git credentials (`persist-credentials: false`).
   - `publish` has `contents: write` and never sees the API token.
 - **No repository code in the job that can write.** `publish` checks out only the `measurements` branch and runs only pinned actions and the inline script from the workflow file. It treats the artifact as data: only file paths that match the layout are accepted, each file is added by name, and it never changes a published file. The artifact is downloaded before the checkout that stores the push credential.
 - **Pinned actions.** All actions are pinned by commit SHA.
-- **Accepted risk.** The API token is a repository secret, so any workflow run in this repository, from any branch, could read it (zizmor `secrets-outside-env`). Moving it into an environment `nyc-open-data` limited to `main` needs GitHub Pro for a private repository and is tracked in #29.
-- **Workflow linting.** actionlint and zizmor were clean on 2026-12-02, apart from the accepted risk above. Running them automatically in pre-commit and CI is tracked in #27.
+- **Token limited to `main`.** The token is a secret of the environment `nyc-open-data`, not a repository secret, so a run started from any other branch does not get it. Repository rulesets without bypass actors keep the write token of `publish` away from `main` (ADR 0011). Settings and order of operations: [repository settings](repository-settings.md).
+- **Workflow linting.** actionlint and zizmor (`--offline`, default, pedantic and auditor personas) were clean on 2026-12-03. Running them automatically in pre-commit and CI is tracked in #27.
 
 ## Operations
 
@@ -159,9 +170,18 @@ cd ~/projects/nyc311-lakehouse
 git fetch origin
 git worktree add --orphan -b measurements ../nyc311-measurements
 cd ../nyc311-measurements
-# write README.md with the text from the appendix
+```
+
+Write `README.md` with the text from the appendix, then add it. `git status` must list only `README.md`:
+
+```bash
 git add -- README.md
-git status            # only README.md may be listed
+git status
+```
+
+Commit, push and remove the worktree:
+
+```bash
 PRE_COMMIT_ALLOW_NO_CONFIG=1 git commit -m "docs: initialise the measurements branch"
 git push -u origin measurements
 cd ~/projects/nyc311-lakehouse && git worktree remove ../nyc311-measurements
@@ -173,8 +193,10 @@ With git older than 2.42: run `git worktree add --detach ../nyc311-measurements`
 
 ### Set the secret
 
+The token is a secret of the environment `nyc-open-data` (deployment branches: `main` only). Create the environment first, as described in [repository settings](repository-settings.md#order-of-operations-for-the-environment-29). The command prompts for the value without echoing it:
+
 ```bash
-gh secret set NYC_OPEN_DATA_APP_TOKEN    # prompts for the value without echoing it
+gh secret set NYC_OPEN_DATA_APP_TOKEN --env nyc-open-data
 ```
 
 ### Trigger a run
@@ -193,12 +215,13 @@ gh run watch <run-id>
 - The artifact keeps the layout: after `gh run download <run-id> --dir /tmp/measurements-check`, the files are under `<dataset>/<YYYY>/<MM>/`.
 - `publish` downloaded the artifact by its ID, which needs no extra permission.
 - The push arrived: `git fetch origin measurements && git log --oneline -3 origin/measurements` shows `chore(measurements): add run …` with two files.
-- The run time and the billed minutes match the estimate in the workflow comment. Check the billing data again after the first week.
+- The run stays well within the 10-minute budget (see `finished_at` and `elapsed_ms`).
 
 ### When a run fails
 
 - **Exit code 1** (`measure` fails with "measure_source exited with 1"): a section had no answer at all, or a file could not be written. The files that were written are still published. Check the run summary and the `error` fields. A single failed run is data; repeated failures need a look at the API or the workflow.
-- **Exit code 2:** configuration error. Nothing was measured or published. Usually the secret is missing or empty: set it again with `gh secret set NYC_OPEN_DATA_APP_TOKEN`.
+- **Exit code 2:** configuration error. Nothing was measured or published. Usually the secret is missing or empty: set it again with `gh secret set NYC_OPEN_DATA_APP_TOKEN --env nyc-open-data`.
+- **`measure` does not start** (environment protection): the run was started from a branch other than `main`, which the environment `nyc-open-data` does not allow. This is intended; start it from `main`.
 - **Timeout** (`measure` cancelled after 45 minutes): nothing is published for that run. The next scheduled run starts normally. Repeated timeouts mean the API is very slow; see the `elapsed_ms` values of recent runs.
 - **Publish errors** (nothing was pushed; the artifact is kept for 7 days):
   - "Branch 'measurements' does not exist": create it as described above, then re-run the failed jobs with `gh run rerun <run-id> --failed`.
@@ -206,14 +229,16 @@ gh run watch <run-id>
   - "… is already published with different content": the workflow refuses to overwrite it. Find out how two different files got the same name before doing anything else.
   - A push still rejected after one rebase: re-run the failed jobs.
 
-### Switch to the fallback schedule
+### Reduce the schedule
 
-If Actions minutes run short, change the cron in `.github/workflows/measure-source.yml` from `17 */3 * * *` to `17 */4 * * *` in a pull request. Existing files stay valid, and the analysis uses `started_at`, not the schedule.
+If the load on the public API should be reduced, for example after the observation window ends on 2027-01-31, change the cron in `.github/workflows/measure-source.yml` from `17 */3 * * *` to a longer interval such as `17 */4 * * *` in a pull request. Existing files stay valid, and the analysis uses `started_at`, not the schedule.
 
 ### Stop the measurement
 
+Disabling takes effect immediately and can be reversed with `gh workflow enable measure-source.yml`:
+
 ```bash
-gh workflow disable measure-source.yml   # immediate and reversible (gh workflow enable)
+gh workflow disable measure-source.yml
 ```
 
 To stop for good, remove the workflow (or its `schedule` trigger) in a pull request. The `measurements` branch and its data stay.

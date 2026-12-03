@@ -105,16 +105,18 @@ The full platform (`make up`) is not available yet.
 
 In place:
 
-- Signed commits on `main` and a pull request workflow with CI checks on every change. The bot commits on the data-only `measurements` branch are unsigned.
-- Secret scanning with gitleaks in pre-commit and in CI over the full git history.
-- GitHub Actions and pre-commit hooks pinned to commit SHAs; tools downloaded in CI are checksum-verified. The CI workflow has read-only repository access (`contents: read`); the measurement workflow has no permissions by default and grants each job only what it needs.
-- A least-privilege scheduled workflow for the source measurements: the job that holds the NYC Open Data token can only read the repository, and the job that writes to the `measurements` branch never sees the token.
+- Repository rulesets without bypass actors (ADR 0011): every change to `main` needs a pull request, the CI checks and signed commits; the data-only `measurements` branch cannot be force-pushed or deleted; `v*` tags cannot be moved or deleted. The bot commits on `measurements` are unsigned.
+- Secret scanning with gitleaks in pre-commit and in CI over the full git history, plus GitHub secret scanning with push protection.
+- GitHub Actions and pre-commit hooks pinned to commit SHAs, enforced by the repository setting that requires full-length SHA pins; tools downloaded in CI are checksum-verified. The CI workflow has read-only repository access (`contents: read`); the measurement workflow has no permissions by default and grants each job only what it needs.
+- A least-privilege scheduled workflow for the source measurements: the NYC Open Data token is a secret of the GitHub environment `nyc-open-data`, available only to runs from `main`; the job that holds it can only read the repository, and the job that writes to the `measurements` branch never sees it.
+- Private vulnerability reporting, Dependabot alerts and security updates, and approval of workflow runs for pull requests from external contributors.
 - No secrets in git: environment files, Terraform state and kubeconfig files are ignored.
+
+All repository settings, with the reason for each, are listed in [docs/repository-settings.md](docs/repository-settings.md).
 
 Planned for the repository:
 
 - Workflow linting with actionlint and zizmor in pre-commit and CI (#27).
-- The NYC Open Data token in a GitHub environment limited to `main`, and a protected `main` branch with required checks; both need GitHub Pro for a private repository (#29).
 
 Planned with the platform (Phase 2 onward):
 
