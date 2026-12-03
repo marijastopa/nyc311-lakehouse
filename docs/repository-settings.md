@@ -28,6 +28,7 @@ The repository is public since 2026-12-03. Before the switch, the owner checked 
 - **Deployment branches:** selected branches, `main` only. The deployment branch rule is matched against the run's `GITHUB_REF`, so a run started from any other branch does not get the environment.
 - **Secret:** `NYC_OPEN_DATA_APP_TOKEN`, used only by the `measure` job of `measure-source.yml`.
 - **Precedence:** when a secret exists at several levels, "the environment-level secret takes precedence" (GitHub docs, Secrets reference). Once the environment secret exists, the job uses it even while the old repository secret still exists.
+- **Administrator bypass:** off (`can_admins_bypass` false), because the repository protection has no bypass actors (ADR 0011). GitHub's Actions documentation says: "By default, administrators can bypass the protection rules and force deployments to specific environments", and that environments can be configured "to disallow bypassing the protection rules". The REST documentation for environments does not list `can_admins_bypass`, although the live API returns it (it was `true`, the default, when the environment was created). The verification run on 2026-12-03 was started by an administrator and was still rejected, so even with the default the branch policy was not bypassed automatically.
 - **Deployment entries:** by default, a job that references an environment creates a deployment object, so every measurement run adds an entry to the environment's deployment history. This is expected. GitHub also documents `deployment: false`, which uses "an environment's secrets and variables without creating a deployment object", but the documentation does not say whether deployment branch policies still apply in that mode. It is therefore not used: the `main`-only restriction is the reason for the environment.
 
 ## Rulesets
@@ -94,17 +95,17 @@ Expected output: `in sync: main`, `in sync: measurements`, `in sync: release tag
 
 ## Order of operations for the environment (#29)
 
-1. Create the environment `nyc-open-data` with custom deployment branch policies (REST "Create or update an environment"; `protected_branches` and `custom_branch_policies` must have opposite values), then add the policy for the branch `main` (REST "Create a deployment branch policy", which requires `custom_branch_policies` to be true):
+1. Create the environment `nyc-open-data` with custom deployment branch policies and without administrator bypass (REST "Create or update an environment"; `protected_branches` and `custom_branch_policies` must have opposite values), then add the policy for the branch `main` (REST "Create a deployment branch policy", which requires `custom_branch_policies` to be true). The REST docs do not say what happens to fields left out of the `PUT`, so always send all of these fields with it:
 
    ```bash
-   gh api -X PUT "repos/{owner}/{repo}/environments/nyc-open-data" -F "deployment_branch_policy[protected_branches]=false" -F "deployment_branch_policy[custom_branch_policies]=true"
+   gh api -X PUT "repos/{owner}/{repo}/environments/nyc-open-data" -F "deployment_branch_policy[protected_branches]=false" -F "deployment_branch_policy[custom_branch_policies]=true" -F can_admins_bypass=false
    gh api -X POST "repos/{owner}/{repo}/environments/nyc-open-data/deployment-branch-policies" -f name=main -f type=branch
    ```
 
-   Verify both. Expected: `custom_branch_policies` is `true` and `protected_branches` is `false`, and there is exactly one policy, with `name` `main` and `type` `branch` (the key order in the output may differ):
+   Verify both. Expected: `can_admins_bypass` is `false`, `custom_branch_policies` is `true` and `protected_branches` is `false`, and there is exactly one policy, with `name` `main` and `type` `branch` (the key order in the output may differ):
 
    ```bash
-   gh api "repos/{owner}/{repo}/environments/nyc-open-data" --jq '.deployment_branch_policy'
+   gh api "repos/{owner}/{repo}/environments/nyc-open-data" --jq '{can_admins_bypass, deployment_branch_policy}'
    gh api "repos/{owner}/{repo}/environments/nyc-open-data/deployment-branch-policies" --jq '.branch_policies[] | {name, type}'
    ```
 
@@ -115,7 +116,7 @@ Expected output: `in sync: main`, `in sync: measurements`, `in sync: release tag
    gh secret list --env nyc-open-data
    ```
 
-3. Before merging, check that the branch rule works: `gh workflow run measure-source.yml --ref chore/harden-public-repo`. Expected: the `measure` job does not start because the environment does not allow that branch, the `publish` job is skipped, and `git fetch origin measurements && git log --oneline -1 origin/measurements` shows no new commit.
+3. Before merging, check that the branch rule works: `gh workflow run measure-source.yml --ref chore/harden-public-repo`. Observed on 2026-12-03 (run 47142714539, started by the owner, an administrator): the `measure` job failed after 7 seconds, before any step ran, with the two annotations "Branch "chore/harden-public-repo" is not allowed to deploy to nyc-open-data due to environment protection rules." and "The deployment was rejected or didn't satisfy other protection rules."; the `publish` job was skipped and nothing was published (`git fetch origin measurements && git log --oneline -1 origin/measurements` shows no new commit).
 4. Merge the pull request.
 5. Run once on `main` (`gh workflow run measure-source.yml`) and check it as in [Source measurements](source-measurements.md#check-the-first-run). This run already uses the environment secret, because it takes precedence over the repository secret.
 6. Only then delete the repository secret: `gh secret delete NYC_OPEN_DATA_APP_TOKEN`.

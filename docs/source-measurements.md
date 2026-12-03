@@ -221,7 +221,7 @@ gh run watch <run-id>
 
 - **Exit code 1** (`measure` fails with "measure_source exited with 1"): a section had no answer at all, or a file could not be written. The files that were written are still published. Check the run summary and the `error` fields. A single failed run is data; repeated failures need a look at the API or the workflow.
 - **Exit code 2:** configuration error. Nothing was measured or published. Usually the secret is missing or empty: set it again with `gh secret set NYC_OPEN_DATA_APP_TOKEN --env nyc-open-data`.
-- **`measure` does not start** (environment protection): the run was started from a branch other than `main`, which the environment `nyc-open-data` does not allow. This is intended; start it from `main`.
+- **`measure` does not start** (environment protection): the job fails within seconds, before any step, with an annotation such as "Branch "chore/harden-public-repo" is not allowed to deploy to nyc-open-data due to environment protection rules." The run was started from a branch other than `main`, which the environment `nyc-open-data` does not allow. This is intended; start it from `main`.
 - **Timeout** (`measure` cancelled after 45 minutes): nothing is published for that run. The next scheduled run starts normally. Repeated timeouts mean the API is very slow; see the `elapsed_ms` values of recent runs.
 - **Publish errors** (nothing was pushed; the artifact is kept for 7 days):
   - "Branch 'measurements' does not exist": create it as described above, then re-run the failed jobs with `gh run rerun <run-id> --failed`.
