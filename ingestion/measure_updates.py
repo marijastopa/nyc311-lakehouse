@@ -74,6 +74,7 @@ from typing import Any
 
 import httpx
 
+from ingestion.ages import AGE_BUCKETS
 from ingestion.cli import dataset_id_arg, positive_int
 from ingestion.errors import describe_error
 from ingestion.output import write_record
@@ -95,18 +96,6 @@ SCHEMA_VERSION = 1
 DEFAULT_DATASET = "erm2-nwe9"
 DEFAULT_MAX_ATTEMPTS = 10
 BATCH_PAGE_SIZE = 10_000
-
-# (label, minimum age in days, maximum age in days or None for no limit)
-AGE_BUCKETS: tuple[tuple[str, int, int | None], ...] = (
-    ("0d", 0, 0),
-    ("1d", 1, 1),
-    ("2d", 2, 2),
-    ("3-7d", 3, 7),
-    ("8-30d", 8, 30),
-    ("31-60d", 31, 60),
-    ("61-365d", 61, 365),
-    (">365d", 366, None),
-)
 
 # (label, minimum rows, maximum rows or None for no limit)
 SIZE_CLASSES: tuple[tuple[str, int, int | None], ...] = (
