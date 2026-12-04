@@ -1,6 +1,6 @@
 # NYC 311 Lakehouse
 
-A lakehouse data platform that ingests New York City 311 service requests every day, stores them in Apache Iceberg tables (bronze, silver, gold), and serves a map-based web app with a 7-day demand forecast. The whole platform runs on Kubernetes and is deployed from code.
+A lakehouse data platform that ingests New York City 311 service requests every day, stores them in Apache Iceberg tables (bronze, silver, gold), and serves a map-based web app with a 7-day demand forecast, a resolution time estimate and a heating vs. temperature analysis. The whole platform runs on Kubernetes and is deployed from code.
 
 > **Status:** Phase 1 (data exploration) is in progress. See the [roadmap](#roadmap).
 
@@ -30,7 +30,7 @@ Key design decisions are documented as [Architecture Decision Records](docs/adr/
 | Processing | Apache Spark 4 (PySpark) |
 | SQL engine | Trino |
 | Orchestration | Apache Airflow 3 (KubernetesPodOperator) |
-| Forecasting | LightGBM, scikit-learn, statsmodels |
+| Models | LightGBM, scikit-learn, statsmodels |
 | API and web | FastAPI, React, Vite, deck.gl, MapLibre GL JS |
 | Monitoring | kube-prometheus-stack |
 | CI | GitHub Actions, GitHub Container Registry, Trivy, gitleaks |
@@ -45,7 +45,7 @@ Key design decisions are documented as [Architecture Decision Records](docs/adr/
 ├── jobs/             # Spark jobs (bronze → silver → gold)
 ├── quality/          # data quality checks
 ├── dags/             # Airflow DAGs
-├── models/           # forecasting
+├── models/           # forecast and analytics models
 ├── services/api/     # FastAPI
 ├── web/              # React app
 ├── monitoring/       # dashboards and alert rules
@@ -133,10 +133,10 @@ Planned with the platform (Phase 2 onward):
 - [ ] Phase 2: Platform on Kubernetes
 - [ ] Phase 3: Thin slice, end to end
 - [ ] Phase 4: Full history (2020 onward) and incremental ingestion
-- [ ] Phase 5: Analytics layer and web app
-- [ ] Phase 6: Forecasting
+- [ ] Phase 5: Analytics layer and web app (map with filters and a weekly time slider)
+- [ ] Phase 6: Models and analytics modules (7-day forecast with an uncertainty interval and unusual-day flags, resolution time estimate, heating threshold vs. temperature, and the forecast, heating and service-performance views of the web app)
 - [ ] Phase 7: Production readiness (CI, monitoring, alerting, runbook)
-- [ ] Phase 8: Extensions (2010–2019 history, heating vs. temperature analysis, resolution time)
+- [ ] Phase 8: Extensions (2010–2019 history, data quality module with a Grafana report)
 - [ ] Phase 9: Final documentation and demo
 
 ## Source measurements
