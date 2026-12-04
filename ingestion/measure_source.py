@@ -18,9 +18,10 @@ samples to take, so every run has the same design. The batch profile gets 10 sam
 a lagging copy returns an empty list for it and, on 2026-12-02, roughly half the requests hit
 such a copy: 3 samples would all miss the current copy in about 1 run in 8, 10 samples in
 about 1 run in 1,000. A batch sample took about 0.5 s on 2026-12-02. The count gets only 2
-samples: a full count(*) on erm2-nwe9 took 5-128 s and about 80% of the run time on
-2026-12-02, the total row count changes slowly, 2 samples in each of 8 runs a day still give
-many counts per day from each copy, and fewer full counts mean less load on the public API.
+samples: a full count(*) on erm2-nwe9 took 2.1 to 128.1 s across both manual runs on
+2026-12-02 (about 80% of the run time in the second run, which used 5 count samples), the
+total row count changes slowly, 2 samples in each of 8 runs a day still give many counts per
+day from each copy, and fewer full counts mean less load on the public API.
 
 Cache bypass: identical query text is answered from a per-copy cache, so every sample uses
 column aliases unique to the run and the sample, for example m_20261202t181700z_3.
