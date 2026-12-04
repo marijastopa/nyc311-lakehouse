@@ -5,7 +5,7 @@
 
 ## Context
 
-The repository became public on 2026-12-03. Until then, the pull request workflow, required CI checks and signed commits (ADR 0009) were conventions that nothing enforced. Since ADR 0010, one workflow job (`publish` in `measure-source.yml`) holds `contents: write`, so the repository must also protect `main` from that token. The data-only `measurements` branch must not be rewritten or deleted, and version tags (`v0.N.0`, one per phase) must keep pointing to the same commit. The owner works alone, so nobody else can approve a pull request.
+The repository became public on 2026-12-03. Until then, the pull request workflow, required CI checks and signed commits (ADR 0009) were conventions that nothing enforced. Since ADR 0010, one workflow job (`publish` in `measure-source.yml`) holds `contents: write`, so the repository must also protect `main` from that token. The data-only `measurements` branch must not be rewritten or deleted, and version tags (`v*`, set at the end of a phase; the first is `v0.0.1` for Phase 0) must keep pointing to the same commit. The owner works alone, so nobody else can approve a pull request.
 
 ## Decision
 

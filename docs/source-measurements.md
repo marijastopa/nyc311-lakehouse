@@ -163,10 +163,9 @@ The measurement runs until **2027-01-31**. Then the data is reviewed, and the me
 
 ### Create the `measurements` branch (once)
 
-Use a separate worktree outside the repository folder, so that no ignored file (`.envrc.local`, `data/`) can end up in the branch. This needs git 2.42 or later for `--orphan`.
+Use a separate worktree outside the repository folder, so that no ignored file (`.envrc.local`, `data/`) can end up in the branch. This needs git 2.42 or later for `--orphan`. Start in the repository root:
 
 ```bash
-cd ~/projects/nyc311-lakehouse
 git fetch origin
 git worktree add --orphan -b measurements ../nyc311-measurements
 cd ../nyc311-measurements
@@ -179,12 +178,17 @@ git add -- README.md
 git status
 ```
 
-Commit, push and remove the worktree:
+Commit and push:
 
 ```bash
 PRE_COMMIT_ALLOW_NO_CONFIG=1 git commit -m "docs: initialise the measurements branch"
 git push -u origin measurements
-cd ~/projects/nyc311-lakehouse && git worktree remove ../nyc311-measurements
+```
+
+Then go back to the repository root and remove the worktree:
+
+```bash
+git worktree remove ../nyc311-measurements
 ```
 
 `PRE_COMMIT_ALLOW_NO_CONFIG=1` is needed because the shared pre-commit hook finds no `.pre-commit-config.yaml` on the orphan branch.
