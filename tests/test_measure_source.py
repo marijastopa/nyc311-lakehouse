@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
-from ingestion import measure_source
+from ingestion import output
 from ingestion.measure_source import SECTIONS, Settings, main, measure_dataset
 from ingestion.soda import APP_TOKEN_ENV, SodaClient
 
@@ -423,7 +423,7 @@ def test_failed_write_leaves_no_partial_file(
     def fail(*args: object, **kwargs: object) -> None:
         raise OSError("disk full")
 
-    target = measure_source.json if failing == "dump" else measure_source.os
+    target = output.json if failing == "dump" else output.os
     monkeypatch.setattr(target, failing, fail)
     clock = FakeClock()
 

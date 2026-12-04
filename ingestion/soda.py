@@ -8,15 +8,17 @@ query_with_metadata() also returns an allowlist of response headers (RESPONSE_ME
 for example which backend copy answered. Request headers are never read.
 """
 
+import json
 import logging
 import math
 import os
 import re
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from types import TracebackType
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 import httpx
 
@@ -27,6 +29,7 @@ APP_TOKEN_ENV = "NYC_OPEN_DATA_APP_TOKEN"  # noqa: S105 - variable name, not a s
 
 # Socrata dataset IDs ("four-four"), for example erm2-nwe9.
 DATASET_ID_PATTERN = re.compile(r"[a-z0-9]{4}-[a-z0-9]{4}")
+NON_NEGATIVE_INTEGER = re.compile(r"[0-9]+")
 
 # Large pages are slow: in the first real download the first 10,000-row page took about 40 s
 # and one request exceeded 60 s, so reads get far more time than connects.
@@ -157,6 +160,51 @@ def response_metadata(response: httpx.Response) -> dict[str, str]:
         for name in sorted(RESPONSE_METADATA_HEADERS)
         if (value := response.headers.get(name)) is not None
     }
+
+
+OutOfDateState = Literal["current", "stale", "unknown"]
+
+
+def out_of_date_state(metadata: Mapping[str, str], dataset_id: str) -> OutOfDateState:
+    """How the answering backend copy rates its data for dataset_id (x-soda2-data-out-of-date).
+
+    The header is undocumented; observed on 2026-12-02, it is a JSON list that names the
+    dataset when the copy is stale and is [] otherwise.
+      current  the header is a JSON list of strings that does not contain dataset_id
+      stale    the list contains dataset_id
+      unknown  the header is missing, is not valid JSON, or is not a list of strings
+    This function only interprets the header; the caller decides what to do with an answer.
+    """
+    value = metadata.get("x-soda2-data-out-of-date")
+    if value is None:
+        return "unknown"
+    try:
+        parsed = json.loads(value)
+    except ValueError:
+        return "unknown"
+    if not isinstance(parsed, list) or not all(isinstance(item, str) for item in parsed):
+        return "unknown"
+    return "stale" if dataset_id in parsed else "current"
+
+
+def format_timestamp(moment: datetime) -> str:
+    """ISO 8601 in UTC with milliseconds and a Z suffix, for example 2026-12-02T18:17:00.123Z."""
+    if moment.tzinfo is None:
+        raise ValueError("timestamps must be timezone-aware")
+    utc = moment.astimezone(UTC)
+    return f"{utc:%Y-%m-%dT%H:%M:%S}.{utc.microsecond // 1000:03d}Z"
+
+
+def run_tag(run_start: datetime) -> str:
+    """Run identifier for column aliases (a valid SoQL identifier part): 20261202t181700z."""
+    return f"{run_start.astimezone(UTC):%Y%m%dt%H%M%Sz}"
+
+
+def parse_count(value: Any, what: str) -> int:
+    """A count as returned by the API (a string of digits) parsed to int."""
+    if isinstance(value, str) and NON_NEGATIVE_INTEGER.fullmatch(value):
+        return int(value)
+    raise UnexpectedResponseError(f"{what} is not a non-negative integer: {value!r}")
 
 
 def status_error(response: httpx.Response, dataset_id: str) -> httpx.HTTPStatusError:
