@@ -13,6 +13,7 @@ from ingestion.soda import (
     RetryAfterTooLongError,
     SodaClient,
     UnexpectedResponseError,
+    out_of_date_state,
     response_metadata,
     validate_dataset_id,
 )
@@ -437,3 +438,38 @@ def test_invalid_dataset_id_is_rejected_before_any_request(dataset_id: str) -> N
 def test_valid_dataset_ids_pass_validation() -> None:
     assert validate_dataset_id("erm2-nwe9") == "erm2-nwe9"
     assert validate_dataset_id("76ig-c548") == "76ig-c548"
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("[]", "current"),
+        ('["76ig-c548"]', "current"),
+        ('["erm2-nwe9"]', "stale"),
+        ('["76ig-c548", "erm2-nwe9"]', "stale"),
+        (None, "unknown"),
+        ("", "unknown"),
+        ("not json", "unknown"),
+        ('{"erm2-nwe9": true}', "unknown"),
+        ('"erm2-nwe9"', "unknown"),
+        ("[1]", "unknown"),
+    ],
+)
+def test_out_of_date_state(header: str | None, expected: str) -> None:
+    metadata = {} if header is None else {"x-soda2-data-out-of-date": header}
+
+    assert out_of_date_state(metadata, "erm2-nwe9") == expected
+
+
+def test_out_of_date_state_reads_metadata_from_a_response() -> None:
+    # The header arrives in mixed case; response_metadata lowercases the allowlisted names.
+    lagging = {**SODA_HEADERS, "X-SODA2-Data-Out-Of-Date": '["erm2-nwe9"]'}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=[], headers=lagging)
+
+    with make_client(handler, []) as client:
+        result = client.query_with_metadata("erm2-nwe9", "SELECT *", 1, 10)
+
+    assert out_of_date_state(result.metadata, "erm2-nwe9") == "stale"
+    assert out_of_date_state(result.metadata, "76ig-c548") == "current"

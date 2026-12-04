@@ -57,11 +57,7 @@ Exit codes:
 """
 
 import argparse
-import json
 import logging
-import os
-import re
-import tempfile
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -74,12 +70,16 @@ import httpx
 
 from ingestion.cli import dataset_id_arg
 from ingestion.errors import describe_error
+from ingestion.output import write_record
 from ingestion.soda import (
     MissingAppTokenError,
     Row,
     SodaClient,
     UnexpectedResponseError,
+    format_timestamp,
+    parse_count,
     response_metadata,
+    run_tag,
 )
 
 logger = logging.getLogger(__name__)
@@ -93,8 +93,6 @@ DEFAULT_LOOKBACK_HOURS = 30
 DEFAULT_MAX_MINUTES = 10
 BATCH_PAGE_SIZE = 10_000
 SECTIONS = ("freshness", "count", "batches")
-
-NON_NEGATIVE_INTEGER = re.compile(r"[0-9]+")
 
 Clock = Callable[[], datetime]
 Monotonic = Callable[[], float]
@@ -125,29 +123,9 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def format_timestamp(moment: datetime) -> str:
-    """ISO 8601 in UTC with milliseconds and a Z suffix, for example 2026-12-02T18:17:00.123Z."""
-    if moment.tzinfo is None:
-        raise ValueError("timestamps must be timezone-aware")
-    utc = moment.astimezone(UTC)
-    return f"{utc:%Y-%m-%dT%H:%M:%S}.{utc.microsecond // 1000:03d}Z"
-
-
-def run_tag(run_start: datetime) -> str:
-    """Run identifier for column aliases (a valid SoQL identifier part): 20261202t181700z."""
-    return f"{run_start.astimezone(UTC):%Y%m%dt%H%M%Sz}"
-
-
 def output_path(out_dir: Path, dataset_id: str, run_start: datetime) -> Path:
     utc = run_start.astimezone(UTC)
     return out_dir / dataset_id / f"{utc:%Y}" / f"{utc:%m}" / f"{utc:%Y-%m-%dT%H%M%SZ}.json"
-
-
-def parse_count(value: Any, what: str) -> int:
-    """A count as returned by the API (a string of digits) parsed to int."""
-    if isinstance(value, str) and NON_NEGATIVE_INTEGER.fullmatch(value):
-        return int(value)
-    raise UnexpectedResponseError(f"{what} is not a non-negative integer: {value!r}")
 
 
 def single_value(rows: list[Row], alias: str) -> Sample:
@@ -285,29 +263,6 @@ def sections_without_answers(record: Record) -> list[str]:
         for section in SECTIONS
         if all("error" in sample for sample in record[section]["samples"])
     ]
-
-
-def discard(path: Path) -> None:
-    """Delete a temporary file while another error is handled; never hide that error."""
-    try:
-        path.unlink(missing_ok=True)
-    except OSError as exc:
-        logger.warning("Could not delete %s: %s", path, describe_error(exc))
-
-
-def write_record(record: Record, path: Path) -> None:
-    """Write the record as JSON via a temporary file in the same directory and os.replace."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    temp = Path(temp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(record, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-        os.replace(temp, path)
-    except BaseException:
-        discard(temp)
-        raise
 
 
 def positive_int(value: str) -> int:
