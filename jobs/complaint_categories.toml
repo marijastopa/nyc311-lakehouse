@@ -1,0 +1,114 @@
+# Complaint type to category mapping (#11).
+#
+# Keys under [types] are complaint types normalised by jobs.categories.normalise_complaint_type
+# (casefold, strip, collapse whitespace). Every type that is not listed maps to `default`.
+#
+# Category IDs are stable: the forecast, the gold tables and the web app filters use them, so an
+# ID is never renamed or reused. Labels and descriptions may be edited.
+#
+# Scope: the 40 most common types in the January 2026 sample, except "non-emergency police
+# matter" and "consumer complaint", which fit no category. Borderline types are grouped by what
+# the resident reports and where (inside a residential building or in public space), not by the
+# agency that handles them; the agencies named below come from the same sample.
+#
+# Ranked types, category shares and coverage:
+#   uv run python -m jobs.categories data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl
+
+schema_version = 1
+default = "other"
+
+[categories.heating]
+label = "Heat and hot water"
+description = "No heat or hot water in a residential building."
+
+[categories.housing_conditions]
+label = "Housing conditions"
+description = "Repairs and conditions inside residential buildings, other than heat."
+
+[categories.noise]
+label = "Noise"
+description = "Noise from any source."
+
+[categories.vehicles_parking]
+label = "Vehicles and parking"
+description = "Illegal parking, blocked driveways, abandoned vehicles and traffic behaviour."
+
+[categories.snow_ice]
+label = "Snow and ice"
+description = "Snow or ice on streets and sidewalks."
+
+[categories.street_infrastructure]
+label = "Streets and infrastructure"
+description = "Road surface, sidewalks, traffic signals and street lights."
+
+[categories.sanitation]
+label = "Sanitation"
+description = "Cleanliness, collection and pests in public space."
+
+[categories.water_sewer]
+label = "Water and sewer"
+description = "Public water supply, hydrants, sewers and catch basins."
+
+[categories.homelessness]
+label = "Homelessness"
+description = "Encampments and requests for help for homeless people."
+
+[categories.buildings_construction]
+label = "Buildings and construction"
+description = "Construction work, permits, building use and elevators."
+
+[categories.other]
+label = "Other"
+description = "Every complaint type that is not mapped to another category."
+
+[types]
+# On its own, because the heating threshold module and the forecast use it directly.
+"heat/hot water" = "heating"
+
+"unsanitary condition" = "housing_conditions"  # pests inside the building; rodents outside are sanitation
+"plumbing" = "housing_conditions"  # mostly HPD (apartment plumbing); the DOB spelling follows the type
+"paint/plaster" = "housing_conditions"
+"door/window" = "housing_conditions"
+"water leak" = "housing_conditions"  # HPD, inside an apartment; public mains are water_sewer
+"general" = "housing_conditions"  # HPD mixed bag (intercom, cooking gas, ventilation); not split by descriptor
+"electric" = "housing_conditions"
+"flooring/stairs" = "housing_conditions"
+"appliance" = "housing_conditions"
+"safety" = "housing_conditions"  # HPD: smoke and carbon monoxide detectors, fire escapes, window guards
+
+# All noise sources in one category; complaint_type keeps the source for drill-down.
+"noise - residential" = "noise"
+"noise - street/sidewalk" = "noise"
+"noise" = "noise"  # DEP: construction, alarms, barking dogs, ventilation equipment
+"noise - commercial" = "noise"
+"noise - vehicle" = "noise"
+"noise - helicopter" = "noise"
+
+"illegal parking" = "vehicles_parking"
+"blocked driveway" = "vehicles_parking"
+"abandoned vehicle" = "vehicles_parking"
+"derelict vehicles" = "vehicles_parking"  # DSNY, but grouped by what is reported, not by agency
+"traffic" = "vehicles_parking"  # NYPD: congestion, drag racing, truck routes; signals are street_infrastructure
+
+# Own category: driven by the weather and expected to be near zero outside winter (not measured).
+"snow or ice" = "snow_ice"
+
+"street condition" = "street_infrastructure"
+"traffic signal condition" = "street_infrastructure"
+"street light condition" = "street_infrastructure"
+"sidewalk condition" = "street_infrastructure"
+
+"dirty condition" = "sanitation"
+"missed collection" = "sanitation"
+"illegal dumping" = "sanitation"
+"rodent" = "sanitation"  # DOHMH, public space; pests inside a building are housing_conditions
+
+"water system" = "water_sewer"  # DEP: mains, hydrants, water quality; leaks inside an apartment are housing
+"sewer" = "water_sewer"
+
+"encampment" = "homelessness"  # NYPD and DHS
+"homeless person assistance" = "homelessness"
+
+"general construction/plumbing" = "buildings_construction"  # DOB permits and structure, despite "plumbing"
+"elevator" = "buildings_construction"  # mostly DOB (building devices); the HPD spelling follows the type
+"building/use" = "buildings_construction"
