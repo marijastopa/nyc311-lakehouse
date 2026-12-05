@@ -1,6 +1,6 @@
 # 0006. Daily batch ingestion, no streaming
 
-- Status: Accepted
+- Status: Superseded by [0012](0012-incremental-ingestion.md)
 - Date: 2026-12-01
 
 ## Context
