@@ -88,6 +88,48 @@ Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
 - `:updated_at` has 341 distinct values up to 2026-12-01, and every row has an `:updated_at` later than its `:created_at`.
 - A re-pull of the last 60 days by `created_date`, the fallback in ADR 0006, would therefore miss late-arriving and late-updated records. #9 measures whether a watermark on `:updated_at` captures them.
 
+## System fields and the daily publication (#9)
+
+Measured from 2026-12-02 to 2026-12-04. The tags S1 to S5 name the tool, run, revision and command behind each number; they are listed under "Sources" in [ADR 0012](adr/0012-incremental-ingestion.md). How the measurements are run, and their limitations, is in [Source measurements](source-measurements.md#update-batches-and-changed-rows-9). TODO(2026-12-07): add the days 2026-12-05 to 2026-12-07.
+
+### System fields
+
+| Field | What the measurements show |
+|---|---|
+| `:id` | Not measured. `compare_snapshots` treats it as a system field and does not compare it. |
+| `:version` | Not measured by a committed tool. `compare_snapshots` treats it as a system field and does not compare it. |
+| `:created_at` | When the row was first published (UTC). On 2026-12-04, the 12,265 rows with `:created_at` on that day were all in the batches after the large one; the large batch contained none (S2). |
+| `:updated_at` | The time of the last touch only. The batch of 2026-12-03 02:33:02.204Z had 531,946 rows on 2026-12-03 and 11,099 on 2026-12-04, after the next publication had touched most of its rows again (S1). Filters such as `:updated_at >= '2026-12-04T00:00:00.000Z'` (a fixed timestamp with milliseconds and Z) work (S2). |
+
+### Daily publication pattern
+
+One large batch (one exact `:updated_at` value) at about 02:33 UTC touches existing rows of all ages; the new rows follow in a few smaller batches 6 to 13 minutes later (S1).
+
+| Publication day | Large batch | Rows in it | New-row batches (UTC) | Rows touched that day | `count(*)` after |
+|---|---|---|---|---|---|
+| 2026-12-02 | 02:32:44.527Z | 531,552 | 02:45:41 to 02:45:44 | 543,908 | 23,341,617 |
+| 2026-12-03 | 02:33:02.204Z | 531,946 | 02:39:24 to 02:39:26 | 544,606 | 23,354,243 |
+| 2026-12-04 | 02:33:04.398Z | 535,670 | 02:46:22 to 02:46:25 | 547,982 | 23,366,508 |
+| 2026-12-05 to 2026-12-07 | TODO(2026-12-07) | | | | |
+
+All values in this table are from S1: the first scheduled `measure_source` run after each publication (2026-12-02 19:50, 2026-12-03 11:45 and 2026-12-04 08:00 UTC), using only batch samples from a current backend copy.
+
+The rows touched on 2026-12-04, by age (publication day minus the date of `created_date`; S2):
+
+| 0d | 1d | 2d | 3-7d | 8-30d | 31-60d | 61-365d | >365d |
+|---|---|---|---|---|---|---|---|
+| 0 | 567 | 11,971 | 54,084 | 50,387 | 9,413 | 182,721 | 238,839 |
+
+The oldest touched row had `created_date` 2020-01-01T11:48:00.000 (S2).
+
+### Publication lag (observation)
+
+On 2026-12-04, the 12,265 new rows were 1 day old (567), 2 days old (11,460), 3 to 7 days old (223) or 8 to 30 days old (15), by `created_date` (S2). So 98.1% were 1 or 2 days old, and the oldest new row had `created_date` 2026-11-23T00:24:59.000 (S2). This is one day; whether the lag of about two days holds is open. TODO(2026-12-07): add the new-row ages for 2026-12-05 to 2026-12-07.
+
+### Re-publication with a changed created_date
+
+In the publication of 2026-12-03, `created_date` changed in 4,087 of the compared rows, `complaint_type` in 4,087, `landmark` in 4,087 and `descriptor` in 4,088 (S4; `compare_snapshots` counts each field separately). An ad hoc inspection on 2026-12-04, made without a committed tool and therefore given here without numbers, found that these fields changed together, that the rows were HPD requests, that `complaint_type` changed only in letter case (for example `HEAT/HOT WATER` to `Heat/Hot Water`), and that `created_date` mostly changed only in the time of day, with a few rows moving to another date. Because `created_date` can change, a row can move between `created_date` partitions; ADR 0012 therefore merges by `unique_key` across the whole table. Whether such re-publications repeat is unknown. TODO(2026-12-07): measure the date changes with a committed tool.
+
 ## Timestamps
 
 - `created_date` and `closed_date` use the format `YYYY-MM-DDThh:mm:ss.sss` without a time zone in every row of the January 2026 sample. They are New York local time: requests per hour are lowest at 03:00–04:00 and highest at 09:00–12:00, which matches the city's daily rhythm (#8).
