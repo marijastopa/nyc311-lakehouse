@@ -1,0 +1,74 @@
+# Local k3d cluster for the NYC 311 Lakehouse (ADR 0002, #41). See README.md in this directory.
+# Checked against k3d-v1alpha5.schema.json (upstream, k3d v5.9.0) and policy.schema.json.
+# Create it with `make cluster`; the Makefile also pins the k3d helper images.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: nyc311-lakehouse
+
+# One server and no agents: k3s runs workloads on the server node, Spark runs in local mode in
+# one pod (ADR 0007), high availability is out of scope, and every extra node costs memory.
+servers: 1
+agents: 0
+
+# k3s v1.36.7: the latest patch of v1.36, the minor that k3d v5.9.0 defaults to (v1.36.4).
+# Pinned by the multi-arch index digest (linux/arm64 for the Mac, linux/amd64 for CI runners),
+# read with `docker buildx imagetools inspect rancher/k3s:v1.36.7-k3s1` on 2026-12-05.
+image: docker.io/rancher/k3s:v1.36.7-k3s1@sha256:554a006738a9a290295ac4bcd3c14ec850e75da3bec7b112da4131d5f9ab202f
+
+# The Kubernetes API only on the loopback interface, on a fixed port so the kubeconfig is stable.
+kubeAPI:
+  hostIP: "127.0.0.1"
+  hostPort: "6550"
+
+ports:
+  # Reserved now for the ingress controller (Phase 5), because publishing a port later means
+  # recreating the cluster. The k3d load balancer forwards 127.0.0.1:8080 to port 80 of the
+  # server node. With servicelb disabled, the controller will listen there through a hostPort
+  # (k3s ships the CNI portmap plugin). Until then, nothing answers on 127.0.0.1:8080.
+  - port: 127.0.0.1:8080:80
+    nodeFilters:
+      - loadbalancer
+
+volumes:
+  # Persistent-volume files of the local-path provisioner, in a named Docker volume that
+  # survives `make cluster-delete`. It keeps files only: the PVC and PV objects and the Secrets
+  # live in the cluster datastore, which is deleted with the cluster, so a new cluster does not
+  # reattach old data by itself (README.md, "Data volume"). The name must not start with "k3d-"
+  # and the volume must not carry the label k3d.cluster, or `k3d cluster delete` removes it.
+  # The Makefile creates it before the cluster.
+  - volume: nyc311-lakehouse-storage:/var/lib/rancher/k3s/storage
+    nodeFilters:
+      - server:0
+
+options:
+  k3d:
+    wait: true
+    timeout: "180s"
+  k3s:
+    extraArgs:
+      # No bundled ingress: the ingress controller will be a pinned Helm release in Terraform.
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+      # No LoadBalancer services: only the ports published above are reachable, on 127.0.0.1.
+      - arg: --disable=servicelb
+        nodeFilters:
+          - server:*
+      # The k3s default in v1.36.7 (data dir /var/lib/rancher/k3s plus /storage), set explicitly
+      # so that it always matches the volume mount above.
+      - arg: --default-local-storage-path=/var/lib/rancher/k3s/storage
+        nodeFilters:
+          - server:*
+      # Encrypt Secrets in the datastore (provider aescbc). The key is kept on the same node,
+      # next to the datastore (/var/lib/rancher/k3s/server/cred), so this protects only a copy
+      # of the datastore files made without the key; it does not protect against anyone who can
+      # access the node container or the Docker VM.
+      - arg: --secrets-encryption
+        nodeFilters:
+          - server:*
+  # Never touch ~/.kube/config and never switch its context; the Makefile writes the kubeconfig
+  # to ~/.kube/nyc311-lakehouse only.
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false

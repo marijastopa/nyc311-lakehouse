@@ -1,0 +1,133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "NYC 311 Lakehouse policy for infra/k3d/cluster.yaml",
+  "description": "Project rules on top of the upstream k3d schema (k3d-v1alpha5.schema.json): nothing reachable from outside the Mac, ~/.kube/config untouched, the k3s image pinned by digest, Secrets encrypted at rest, and no host directory mounted into the cluster. See README.md in this directory.",
+  "type": "object",
+  "required": ["apiVersion", "metadata", "image", "kubeAPI", "options"],
+  "properties": {
+    "apiVersion": {
+      "const": "k3d.io/v1alpha5"
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "The Makefile, the kubeconfig context (k3d-nyc311-lakehouse) and the docs use this name.",
+          "const": "nyc311-lakehouse"
+        }
+      }
+    },
+    "image": {
+      "description": "The k3s image with an explicit version tag and its multi-arch index digest.",
+      "type": "string",
+      "pattern": "^(docker\\.io/)?rancher/k3s:v[0-9]+\\.[0-9]+\\.[0-9]+-k3s[0-9]+@sha256:[0-9a-f]{64}$"
+    },
+    "kubeAPI": {
+      "type": "object",
+      "required": ["hostIP", "hostPort"],
+      "properties": {
+        "hostIP": {
+          "description": "The Kubernetes API binds to the loopback interface only.",
+          "const": "127.0.0.1"
+        }
+      }
+    },
+    "network": {
+      "description": "Host networking would bypass every 127.0.0.1 port binding. The key may be absent or name any other network.",
+      "type": "string",
+      "not": { "const": "host" }
+    },
+    "ports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["port"],
+        "properties": {
+          "port": {
+            "description": "Every published port names the host IP 127.0.0.1 and the host port explicitly; without a host IP, Docker would bind to 0.0.0.0.",
+            "type": "string",
+            "pattern": "^127\\.0\\.0\\.1:[0-9]{1,5}:[0-9]{1,5}(/(tcp|udp))?$"
+          }
+        }
+      }
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["volume"],
+        "properties": {
+          "volume": {
+            "description": "Only named Docker volumes, never a directory of the host. A name starting with k3d- is created and labelled by k3d and deleted with the cluster.",
+            "type": "string",
+            "allOf": [
+              { "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*:/" },
+              { "not": { "pattern": "^k3d-" } }
+            ]
+          }
+        }
+      }
+    },
+    "registries": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "object",
+          "required": ["host"],
+          "properties": {
+            "host": {
+              "description": "k3d binds a created registry to 0.0.0.0 by default.",
+              "const": "127.0.0.1"
+            }
+          }
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "required": ["k3s", "kubeconfig"],
+      "properties": {
+        "k3s": {
+          "type": "object",
+          "required": ["extraArgs"],
+          "properties": {
+            "extraArgs": {
+              "description": "Secrets encryption at rest must be enabled on the servers.",
+              "type": "array",
+              "contains": {
+                "type": "object",
+                "required": ["arg", "nodeFilters"],
+                "properties": {
+                  "arg": { "const": "--secrets-encryption" },
+                  "nodeFilters": {
+                    "type": "array",
+                    "contains": { "const": "server:*" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "kubeconfig": {
+          "description": "k3d must neither write ~/.kube/config nor switch its current context.",
+          "type": "object",
+          "required": ["updateDefaultKubeconfig", "switchCurrentContext"],
+          "properties": {
+            "updateDefaultKubeconfig": { "const": false },
+            "switchCurrentContext": { "const": false }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "hostPidMode": {
+              "description": "Sharing the host PID namespace would let the nodes see and signal processes outside the cluster.",
+              "const": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
