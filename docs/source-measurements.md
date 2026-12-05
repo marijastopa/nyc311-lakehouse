@@ -141,7 +141,7 @@ These are observations from manual probes and two manual runs of the script on o
 
 ## Update batches and changed rows (#9)
 
-Two further tools answer the question of #9, how big the daily update batches are and how old the really changed records are. The decision they support is [ADR 0012](adr/0012-incremental-ingestion.md); its "Sources" table (S1 to S5) gives the run, revision and command behind every number below.
+Two further tools answer the question of #9, how big the daily update batches are and how old the really changed records are. The decision they support is [ADR 0012](adr/0012-incremental-ingestion.md); its "Sources" table (S1 to S6) gives the run, revision and command behind every number below.
 
 ### Running the tools
 
@@ -172,7 +172,13 @@ The comparisons themselves are reproducible from these files (the outputs were r
 
 ### Results so far
 
-**The 2026-12-04 run of `measure_updates`** (S2: run 2026-12-04 15:29:33 UTC, revision `02db3ea-dirty`, so the code was not yet committed; its output schema matches the committed version):
+**The 2026-12-04 run of `measure_updates`** (S2: run 2026-12-04 15:29:33 UTC). The output records revision `02db3ea-dirty`, because the run was made from the working tree before the commit. The code that ran is nevertheless that of `6444932` (#36): `ingestion/measure_updates.py` (blob `b7ccf10`) and `ingestion/cli.py` (blob `d10814c`) were byte-identical to the files in that commit. The reviewed diff that records these blobs was made at 15:26:45 UTC, no file changed before the run, and all other modules were unchanged. To check the blobs and that no other module differs:
+
+```bash
+git rev-parse 6444932:ingestion/measure_updates.py 6444932:ingestion/cli.py
+git diff --stat 02db3ea 6444932 -- ingestion/
+```
+
 
 | Measure | 2026-12-04 |
 |---|---|
@@ -185,7 +191,16 @@ The comparisons themselves are reproducible from these files (the outputs were r
 | Rejected answers (stale copy) | 0 |
 | Checks | all passed |
 
-**The 2026-12-01 to 2026-12-04 run** (run 2026-12-04 15:08:39 UTC, revision `02db3ea-dirty`). It used an earlier version of the script that was never committed in this form (six age buckets and a single count instead of the age distribution of new rows), so it is not a source for any decision. It shows how the earlier days shrink once their rows are touched again: re-measured on 2026-12-04, the days 2026-12-01, 2026-12-02 and 2026-12-03 had only 15,677, 13,649 and 11,101 rows left with that day's `:updated_at`. TODO(2026-12-07): repeat with the committed version.
+**The 2026-12-01 to 2026-12-04 run** (run 2026-12-04 15:08:39 UTC, revision `02db3ea-dirty`). It used an earlier version of the script that was never committed in this form (six age buckets and a single count instead of the age distribution of new rows), so it is not a source for any decision. It shows how the earlier days shrink once their rows are touched again: re-measured on 2026-12-04, the days 2026-12-01, 2026-12-02 and 2026-12-03 had only 15,677, 13,649 and 11,101 rows left with that day's `:updated_at`.
+
+**2026-12-05: no current copy** (S6: run 2026-12-05 10:18:56 to 10:35:22 UTC, revision `8d696ad`). The run produced no numbers for the day (`day_complete` false) and exited with code 1. Every one of the 200 answers listed the dataset in `x-soda2-data-out-of-date` and was rejected as stale, so 20 of the 21 queries failed with "no current answer in 10 attempts":
+
+| Copy (`x-soda2-secondary`) | Answers | Rejected as stale | `last-modified` (GMT) |
+|---|---|---|---|
+| `pg.pg14-c-fedramp-prod` | 109 | 109 | 10:18:58 to 10:35:17 |
+| `pg.pg13-a-fedramp-prod` | 91 | 91 | 10:19:24 to 10:35:22 |
+
+`last-modified` followed the time of each answer: it equalled the `date` header in 90 of the 109 and 75 of the 91 answers and was never more than 25 s (`pg14-c`) or 40 s (`pg13-a`) earlier, so it does not show how far behind a copy was. All 200 answers had `x-soda2-cached: false`. The remaining query, `q5_oldest_created_date`, received no answer: it failed with `ReadTimeout` after 618.4 s in its first attempt. That fits the client's five attempts with a 120 s read timeout plus 15 s of backoff (`DEFAULT_MAX_ATTEMPTS`, `DEFAULT_TIMEOUT` and `backoff_delay` in `ingestion/soda.py`); the output records the elapsed time and the error, not the individual timeouts.
 
 **The two comparisons** (S3 and S4; both runs without and with `--ignore-field intersection_street_1 --ignore-field intersection_street_2` gave the same counts):
 
@@ -203,14 +218,14 @@ In the second comparison, 224 rows were new (their key was not in the snapshot) 
 - **Two narrow age windows.** The comparisons cover only ages 3 to 30 days (S4) and 305 to 335 days (S3). Real changes at 31 to 60 days, at most of 61 to 365 days and at more than 365 days are not measured.
 - **Two publications.** Each comparison covers one publication (2026-12-02 and 2026-12-03).
 - **Inputs without a recorded command.** Two of the four comparison inputs were ad hoc downloads, and the third is not a verified output of `download_sample.py` (see the table above). Which backend copy answered those downloads was not recorded either.
-- **The `measure_updates` results come from uncommitted code** (revision `02db3ea-dirty`), and a past day cannot be measured again with the same result, because `:updated_at` keeps only the last touch.
+- **A past day cannot be measured again with the same result**, because `:updated_at` keeps only the last touch. S2 therefore rests on the provenance above (its files are byte-identical to `6444932`), not on a rerun.
 - **One day of `measure_updates` with the final schema** (2026-12-04), and that day was not complete when it was measured (`day_complete` false). The publication had finished more than 12 hours earlier (S1, S2).
 
 ### Measurement days still to add
 
 | Day | `measure_updates` (committed version) | Rows touched | Large batch | New rows | New rows 1 or 2 days old |
 |---|---|---|---|---|---|
-| 2026-12-05 | TODO(2026-12-07) | | | | |
+| 2026-12-05 | S6 failed (no current copy); TODO(2026-12-07) | | | | |
 | 2026-12-06 | TODO(2026-12-07) | | | | |
 | 2026-12-07 | TODO(2026-12-07) | | | | |
 
