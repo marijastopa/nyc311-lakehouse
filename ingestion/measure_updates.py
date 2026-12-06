@@ -77,7 +77,7 @@ import httpx
 from ingestion.ages import AGE_BUCKETS
 from ingestion.cli import dataset_id_arg, positive_int
 from ingestion.errors import describe_error
-from ingestion.output import write_record
+from ingestion.output import aligned, write_record
 from ingestion.soda import (
     MissingAppTokenError,
     Row,
@@ -435,15 +435,6 @@ def cell(value: Any) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
     return str(value)
-
-
-def aligned(rows: list[list[str]], indent: str = "") -> list[str]:
-    """Rows of cells as left-aligned columns, without trailing spaces."""
-    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
-    return [
-        (indent + "  ".join(v.ljust(w) for v, w in zip(row, widths, strict=True))).rstrip()
-        for row in rows
-    ]
 
 
 def format_table(record: Record) -> str:

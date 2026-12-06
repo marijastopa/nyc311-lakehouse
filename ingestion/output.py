@@ -1,7 +1,8 @@
-"""Writing measurement results to disk.
+"""Writing measurement results to disk and formatting them as text tables.
 
 Only the standard library is used, so the module is available with the runtime dependencies
-alone (`uv sync --no-dev`).
+alone (`uv sync --no-dev`), and the local tools that import it (compare_snapshots) do not load
+ingestion.soda or httpx.
 """
 
 import json
@@ -39,3 +40,12 @@ def write_record(record: Record, path: Path) -> None:
     except BaseException:
         discard(temp)
         raise
+
+
+def aligned(rows: list[list[str]], indent: str = "") -> list[str]:
+    """Rows of cells as left-aligned columns, without trailing spaces."""
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    return [
+        (indent + "  ".join(v.ljust(w) for v, w in zip(row, widths, strict=True))).rstrip()
+        for row in rows
+    ]
