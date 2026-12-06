@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "dataset_id": "erm2-nwe9",
+  "revision": "424d49f2d1f5eee120b443548e3cc2196a210071",
+  "started_at": "2026-12-06T12:05:30.462Z",
+  "finished_at": "2026-12-06T12:15:53.773Z",
+  "lookback_since": "2026-12-05T06:05:30.462Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T12:05:30.462Z",
+        "elapsed_ms": 424,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_1",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:30 GMT",
+          "x-socrata-requestid": "743426e5fbf3b129ce67bc9f28bdabc1"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T12:05:30.886Z",
+        "elapsed_ms": 109,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_2",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:30 GMT",
+          "x-socrata-requestid": "60475cca601b6246ab33333e039d9ff1"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-06T12:05:30.996Z",
+        "elapsed_ms": 19467,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_3",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:50 GMT",
+          "last-modified": "Sun, 06 Dec 2026 12:05:31 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "16353bbf164fd4c47e8514eca283cc8b",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[\"erm2-nwe9\"]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2026-12-05T02:58:46.856Z",
+        "empty": false
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-06T12:05:50.463Z",
+        "elapsed_ms": 145,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_4",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:50 GMT",
+          "x-socrata-requestid": "34e3ac7897e5c3539982063576f11af0"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-06T12:05:50.608Z",
+        "elapsed_ms": 121,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_5",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:50 GMT",
+          "x-socrata-requestid": "06ff190db5e4cbd425d65a54ad29edc0"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-06T12:05:50.728Z",
+        "elapsed_ms": 161,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_6",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:50 GMT",
+          "x-socrata-requestid": "abaf810ca67735d11d66401a7360c300"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-06T12:05:50.889Z",
+        "elapsed_ms": 135,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_7",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:05:50 GMT",
+          "x-socrata-requestid": "50a94e13316a019d715f700c8ded21aa"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-06T12:05:51.025Z",
+        "elapsed_ms": 9562,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_8",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:06:00 GMT",
+          "last-modified": "Sun, 06 Dec 2026 12:05:55 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "ca9130db7a763cb444f1999b85fc9fe1",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[\"erm2-nwe9\"]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2026-12-05T02:32:50.039Z",
+        "empty": false
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-06T12:06:00.587Z",
+        "elapsed_ms": 135,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_9",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:06:00 GMT",
+          "x-socrata-requestid": "df68fb8fd086189f17d866bf50e7f619"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-06T12:06:00.722Z",
+        "elapsed_ms": 160,
+        "query": "SELECT max(:updated_at) AS m_20261206t120530z_10",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:06:00 GMT",
+          "x-socrata-requestid": "d8343633da2397762923e1a08786398f"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T12:06:00.882Z",
+        "elapsed_ms": 139,
+        "query": "SELECT count(*) AS c_20261206t120530z_1",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:06:00 GMT",
+          "x-socrata-requestid": "9d0d54afe270f1eab9323142379f6959"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset erm2-nwe9: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T12:06:01.021Z",
+        "elapsed_ms": 592752,
+        "query": "SELECT count(*) AS c_20261206t120530z_2",
+        "meta": {
+          "date": "Sun, 06 Dec 2026 12:15:53 GMT",
+          "last-modified": "Sun, 06 Dec 2026 12:14:25 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "1511180ff170a088d68ea9f00fe3383b",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[\"erm2-nwe9\"]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": 23377985,
+        "empty": false
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_1, count(*) AS n_20261206t120530z_1 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_2, count(*) AS n_20261206t120530z_2 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_3, count(*) AS n_20261206t120530z_3 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_4, count(*) AS n_20261206t120530z_4 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_5, count(*) AS n_20261206t120530z_5 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_6, count(*) AS n_20261206t120530z_6 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_7, count(*) AS n_20261206t120530z_7 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_8, count(*) AS n_20261206t120530z_8 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_9, count(*) AS n_20261206t120530z_9 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-06T12:15:53.773Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t120530z_10, count(*) AS n_20261206t120530z_10 WHERE :updated_at > '2026-12-05T06:05:30.462Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      }
+    ]
+  }
+}
