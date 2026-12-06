@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "dataset_id": "76ig-c548",
+  "revision": "8d696ad9c8024d7791682a877d21303d69600a55",
+  "started_at": "2026-12-06T02:24:10.503Z",
+  "finished_at": "2026-12-06T02:34:26.387Z",
+  "lookback_since": "2026-12-04T20:24:10.503Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_1",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_2",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_3",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_4",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_5",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_6",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_7",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_8",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_9",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT max(:updated_at) AS m_20261206t022410z_10",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT count(*) AS c_20261206t022410z_1",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT count(*) AS c_20261206t022410z_2",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_1, count(*) AS n_20261206t022410z_1 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_2, count(*) AS n_20261206t022410z_2 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_3, count(*) AS n_20261206t022410z_3 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_4, count(*) AS n_20261206t022410z_4 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_5, count(*) AS n_20261206t022410z_5 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_6, count(*) AS n_20261206t022410z_6 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_7, count(*) AS n_20261206t022410z_7 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_8, count(*) AS n_20261206t022410z_8 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_9, count(*) AS n_20261206t022410z_9 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-06T02:34:26.387Z",
+        "elapsed_ms": null,
+        "query": "SELECT :updated_at AS t_20261206t022410z_10, count(*) AS n_20261206t022410z_10 WHERE :updated_at > '2026-12-04T20:24:10.503Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {},
+        "error": "skipped: run time budget of 10 min exhausted"
+      }
+    ]
+  }
+}
