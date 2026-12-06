@@ -68,7 +68,7 @@ from typing import Any
 
 import httpx
 
-from ingestion.cli import dataset_id_arg
+from ingestion.cli import dataset_id_arg, positive_int
 from ingestion.errors import describe_error
 from ingestion.output import write_record
 from ingestion.soda import (
@@ -263,13 +263,6 @@ def sections_without_answers(record: Record) -> list[str]:
         for section in SECTIONS
         if all("error" in sample for sample in record[section]["samples"])
     ]
-
-
-def positive_int(value: str) -> int:
-    number = int(value)  # argparse turns a ValueError into a usage error
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"must be at least 1, got {number}")
-    return number
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:

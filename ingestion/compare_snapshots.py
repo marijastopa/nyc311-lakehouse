@@ -55,7 +55,7 @@ from typing import Any
 
 from ingestion.ages import AGE_LABELS, age_bucket, age_days
 from ingestion.errors import describe_error
-from ingestion.output import write_record
+from ingestion.output import aligned, write_record
 
 logger = logging.getLogger(__name__)
 
@@ -239,14 +239,6 @@ def day_record(day: date, counts: DayCounts) -> Record:
 
 def percent(share: float | None) -> str:
     return "-" if share is None else f"{share * 100:.1f}%"
-
-
-def aligned(rows: list[list[str]], indent: str = "") -> list[str]:
-    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
-    return [
-        (indent + "  ".join(v.ljust(w) for v, w in zip(row, widths, strict=True))).rstrip()
-        for row in rows
-    ]
 
 
 def format_table(record: Record, top_fields: int = 10) -> str:
