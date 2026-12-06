@@ -23,6 +23,7 @@ load_mapping() validates the file and raises MappingError (a ValueError) when:
 
 Usage (local and read-only: no API, no token):
   uv run python -m jobs.categories data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl [--top 40]
+  uv run python -m jobs.categories data/sample/erm2-nwe9_2026-07-01_2026-08-01.jsonl [--top 40]
 
 Prints the number of rows, raw spellings and normalised types, the types with more than one
 spelling, the ranked types (count, share, cumulative share, category), the requests per

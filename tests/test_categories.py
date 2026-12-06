@@ -80,8 +80,8 @@ def test_normalise_complaint_type(raw: str, expected: str) -> None:
 def test_reviewed_file_loads() -> None:
     mapping = load_mapping()
     assert mapping.default == "other"
-    assert len(mapping.types) == 38
-    assert len(mapping.categories) == 11
+    assert len(mapping.types) == 55
+    assert len(mapping.categories) == 12
 
 
 def test_reviewed_file_keys_are_normalised_ascii() -> None:
@@ -114,6 +114,17 @@ def test_reviewed_file_categories_are_defined_and_used() -> None:
         ("Derelict Vehicles", "vehicles_parking"),
         ("Non-Emergency Police Matter", "other"),
         ("Consumer Complaint", "other"),
+        ("Illegal Fireworks", "noise"),
+        ("Root/Sewer/Sidewalk Condition", "street_infrastructure"),
+        ("Graffiti", "sanitation"),
+        ("Obstruction", "sanitation"),
+        ("Indoor Air Quality", "housing_conditions"),
+        ("Water Maintenance", "water_sewer"),
+        ("Sewer Maintenance", "water_sewer"),
+        ("Damaged Tree", "parks_trees"),
+        ("Maintenance or Facility", "parks_trees"),
+        ("Vendor Enforcement", "other"),
+        ("Lead", "other"),
     ],
 )
 def test_reviewed_file_borderline_choices(raw: str, category: str) -> None:
