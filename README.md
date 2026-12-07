@@ -62,7 +62,7 @@ Directories are created when their first real file is added.
 - Docker Desktop, with at least 12 GB of memory allocated to it
 - k3d, kubectl, Helm, Terraform
 - uv (Python 3.12), Node.js (via fnm), Java 21 (for Spark)
-- sops, age, gitleaks, Trivy, pre-commit, direnv
+- sops, age, gitleaks, Trivy, direnv (pre-commit is installed by `uv sync`)
 - A free NYC Open Data app token
 
 Exact tool versions will be pinned as components are added.
@@ -74,11 +74,11 @@ Exact tool versions will be pinned as components are added.
 Phase 1 runs locally, without a cluster.
 
 1. Install the prerequisites listed above.
-2. Install the Python environment and the git hooks:
+2. Install the Python environment, including pre-commit from `uv.lock`, and the git hooks:
 
    ```bash
    uv sync
-   pre-commit install
+   uv run pre-commit install
    ```
 
 3. Create `.envrc.local` (git-ignored) with your NYC Open Data app token, then run `direnv allow`:

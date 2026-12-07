@@ -1,5 +1,5 @@
 # Pre-commit hooks run automatically on every `git commit`.
-# Setup after cloning: pre-commit install
+# Setup after cloning: uv run pre-commit install
 # Update hook versions: pre-commit autoupdate --freeze, then review the diff (new SHAs and
 # their version comments) before committing.
 # gitleaks stays at v8.30.0 (see ADR 0009): autoupdate tracks tags on the default branch, and
