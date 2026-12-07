@@ -141,7 +141,7 @@ These are observations from manual probes and two manual runs of the script on o
 
 ## Update batches and changed rows (#9)
 
-Two further tools answer the question of #9, how big the daily update batches are and how old the really changed records are. The decision they support is [ADR 0012](adr/0012-incremental-ingestion.md); its "Sources" table (S1 to S6) gives the run, revision and command behind every number below.
+Two further tools answer the question of #9, how big the daily update batches are and how old the really changed records are. The decision they support is [ADR 0012](adr/0012-incremental-ingestion.md); its "Sources" table (S1 to S11) gives the run, revision and command behind every number below.
 
 ### Running the tools
 
@@ -179,17 +179,19 @@ git rev-parse 6444932:ingestion/measure_updates.py 6444932:ingestion/cli.py
 git diff --stat 02db3ea 6444932 -- ingestion/
 ```
 
+The table also holds the successful runs for 2026-12-05 (S8) and 2026-12-06 (S10), described below.
 
-| Measure | 2026-12-04 |
-|---|---|
-| Rows touched | 547,982 |
-| Batches | 25; the largest 535,670 rows at 02:33:04.398Z |
-| New rows (`:created_at` on the day) | 12,265, all in batches between 02:46:18 and 02:46:25 UTC |
-| Earlier rows | 535,717 |
-| Oldest `created_date` touched | 2020-01-01T11:48:00.000 |
-| New rows 1 or 2 days old | 12,027 (98.1%) |
-| Rejected answers (stale copy) | 0 |
-| Checks | all passed |
+| Measure | 2026-12-04 (S2) | 2026-12-05 (S8) | 2026-12-06 (S10) |
+|---|---|---|---|
+| Rows touched | 547,982 | 551,045 | 554,718 |
+| Batches | 25; the largest 535,670 rows at 02:33:04.398Z | 24; the largest 539,518 rows at 02:32:50.039Z | 22; the largest 543,313 rows at 02:33:03.869Z |
+| New rows (`:created_at` on the day) | 12,265, all in batches between 02:46:18 and 02:46:25 UTC | 11,477, all in batches between 02:58:40 and 02:58:46 UTC | 11,364, all in batches between 03:03:11 and 03:03:22 UTC |
+| Earlier rows | 535,717 | 539,568 | 543,354 |
+| Oldest `created_date` touched | 2020-01-01T11:48:00.000 | 2020-01-01T11:48:00.000 | 2020-01-01T11:48:00.000 |
+| New rows 1 or 2 days old | 12,027 (98.1%) | 11,277 (98.3%) | 11,241 (98.9%) |
+| Oldest new `created_date` | 2026-11-23T00:24:59.000 | 2026-11-23T03:00:13.000 | 2026-09-15T06:36:42.000 (82 days) |
+| Rejected answers (stale copy) | 0 | 10 | 9 |
+| Checks | all passed | all passed | all passed |
 
 **The 2026-12-01 to 2026-12-04 run** (run 2026-12-04 15:08:39 UTC, revision `02db3ea-dirty`). It used an earlier version of the script that was never committed in this form (six age buckets and a single count instead of the age distribution of new rows), so it is not a source for any decision. It shows how the earlier days shrink once their rows are touched again: re-measured on 2026-12-04, the days 2026-12-01, 2026-12-02 and 2026-12-03 had only 15,677, 13,649 and 11,101 rows left with that day's `:updated_at`.
 
@@ -201,6 +203,39 @@ git diff --stat 02db3ea 6444932 -- ingestion/
 | `pg.pg13-a-fedramp-prod` | 91 | 91 | 10:19:24 to 10:35:22 |
 
 `last-modified` followed the time of each answer: it equalled the `date` header in 90 of the 109 and 75 of the 91 answers and was never more than 25 s (`pg14-c`) or 40 s (`pg13-a`) earlier, so it does not show how far behind a copy was. All 200 answers had `x-soda2-cached: false`. The remaining query, `q5_oldest_created_date`, received no answer: it failed with `ReadTimeout` after 618.4 s in its first attempt. That fits the client's five attempts with a 120 s read timeout plus 15 s of backoff (`DEFAULT_MAX_ATTEMPTS`, `DEFAULT_TIMEOUT` and `backoff_delay` in `ingestion/soda.py`); the output records the elapsed time and the error, not the individual timeouts.
+
+**2026-12-05, second attempt: no current copy** (S7: run 11:31:45 to 11:47:10 UTC, revision `8d696ad`). As in S6, all 200 answers, 118 from `pg14-c` and 82 from `pg13-a`, were rejected as stale; 20 queries failed with "no current answer in 10 attempts", and `q5_oldest_created_date` failed with `ReadTimeout` after 617.0 s in its first attempt.
+
+**2026-12-05, third attempt** (S8: run 20:24:38 to 20:30:27 UTC, revision `8d696ad`). All 21 queries were answered by `pg14-c`; the 10 answers from `pg13-a` were rejected as stale. Results in the table above.
+
+**2026-12-06, first attempt: no current copy and HTTP 400** (S9: run 09:01:39 to 09:11:27 UTC, revision `8d696ad`). All 103 answers that named a copy, 52 from `pg14-c` and 51 from `pg13-a`, were rejected as stale. 15 queries failed with HTTP 400 after 0 to 9 rejected answers: 14 with `soql.query-coordinator.no-secondaries-for-all-datasets` ("No secondaries in common for all datasets. Perhaps they need to be collocated.") and 1 with `soql.query-coordinator.no-secondaries-for-dataset` ("No secondaries available for dataset erm2-nwe9"). These answers carry only the `date` and `x-socrata-requestid` headers, no `x-soda2-secondary`. The client does not retry a 400 (`RETRY_STATUS_CODES` in `ingestion/soda.py`), so each such query ended at that answer. The other 6 queries failed with "no current answer in 10 attempts".
+
+**2026-12-06, second attempt** (S10: run 21:08:20 to 21:12:22 UTC, revision `2b907ca`). All 21 queries were answered by `pg14-c`; the 9 answers from `pg13-a` were rejected as stale. Results in the table above.
+
+**Cross-check with the scheduled runs** (S11). The batch lists of S8 and S10 are identical to those of every current-copy batch sample in the scheduled runs of 2026-12-05 20:37 and 2026-12-06 20:39 UTC (6 samples each). The total `count(*)` from a current copy grew from 23,366,508 (S1) to 23,377,985 (S11, 2026-12-05 20:39) and 23,389,349 (S11, 2026-12-06 20:39 to 20:41), by exactly the new rows of S8 and S10.
+
+### Backend copies on 2026-12-05 and 2026-12-06 (observation)
+
+Observed in S6 to S11, two days only. "Stale" means that the answer listed `erm2-nwe9` in `x-soda2-data-out-of-date`; "newest" is the `max(:updated_at)` that the copy answered in the scheduled runs. Numbers in parentheses are answers.
+
+| Time (UTC) | Source | `pg14-c` | `pg13-a` | HTTP 400 |
+|---|---|---|---|---|
+| 2026-12-05 01:02 to 01:04 | S11 | current, newest 2026-12-04T02:46:24.999Z | current, newest 2026-12-04T02:46:24.999Z | 0 |
+| 2026-12-05 10:18 to 10:35 | S6 | stale (109) | stale (91) | 0 |
+| 2026-12-05 11:31 to 11:47 | S7 | stale (118) | stale (82) | 0 |
+| 2026-12-05 12:08 to 12:18 | S11 | stale, newest 2026-12-04T02:46:24.999Z | stale, newest 2026-12-04T02:46:24.999Z | 0 |
+| 2026-12-05 20:24 to 20:30 | S8 | current (21) | stale (10) | 0 |
+| 2026-12-05 20:37 to 20:40 | S11 | current, newest 2026-12-05T02:58:46.856Z | stale, newest 2026-12-04T02:46:24.999Z | 0 |
+| 2026-12-06 02:24 to 02:34 | S11 | current, newest 2026-12-05T02:58:46.856Z | stale, newest 2026-12-04T02:46:24.999Z | 1 (a `count(*)` sample, answered at 02:34:26) |
+| 2026-12-06 09:01 to 09:11 | S9 | stale (52) | stale (51) | 15 of 21 queries |
+| 2026-12-06 12:05 to 12:15 | S11 | stale, newest 2026-12-05T02:58:46.856Z | stale, newest 2026-12-05T02:32:50.039Z | 9 of 12 freshness and count samples |
+| 2026-12-06 20:39 to 20:42 | S11 | current, newest 2026-12-06T03:03:22.438Z | stale (batch samples only, empty lists) | 0 |
+| 2026-12-06 21:08 to 21:12 | S10 | current (21) | stale (9) | 0 |
+
+- **No copy current in the morning and around midday.** Every answer was stale from 10:18 to 12:18 UTC on 2026-12-05 (S6, S7, S11) and from 09:01 to 12:15 UTC on 2026-12-06 (S9, S11).
+- **One copy current by the evening.** `pg14-c` was first seen current at 20:26:49 UTC on 2026-12-05 (S8) and at 20:39 UTC on 2026-12-06 (S11). It was not observed between 12:18 and 20:24 UTC on 2026-12-05, or between 12:15 and 20:39 UTC on 2026-12-06, so when it became current is not known.
+- **One copy stayed stale.** `pg13-a` was last seen current at 01:04 UTC on 2026-12-05, before that day's publication (S11). From its first answer in S6 (10:20:04 UTC, `date` header) to its last answer in S10 (21:12:20 UTC on 2026-12-06), every answer was stale, about 35 hours. Its newest `:updated_at` was 2026-12-04T02:46:24.999Z until at least 02:27 UTC on 2026-12-06; at 12:05:51 UTC it was 2026-12-05T02:32:50.039Z, the large batch of 2026-12-05 without the later batches of that day (S11). On 2026-12-02 the lagging copy was `pg14-c` (see "Observations on 2026-12-02"); copy names are labels.
+- **Transient HTTP 400.** The codes `soql.query-coordinator.no-secondaries-for-all-datasets` and `soql.query-coordinator.no-secondaries-for-dataset` came for valid queries, both while no copy was current (S9; S11 at 12:05) and once in a run in which `pg14-c` answered as current (S11 at 02:24): the 400 came at 02:34:26 UTC, two minutes after `pg14-c`'s last current answer at 02:32:24 and one minute after the large batch of 2026-12-06 (02:33:03.869Z, S10). The same queries were answered at other times, so they are transient, not invalid queries (#26). These answers name no copy.
 
 **The two comparisons** (S3 and S4; both runs without and with `--ignore-field intersection_street_1 --ignore-field intersection_street_2` gave the same counts):
 
@@ -219,15 +254,16 @@ In the second comparison, 224 rows were new (their key was not in the snapshot) 
 - **Two publications.** Each comparison covers one publication (2026-12-02 and 2026-12-03).
 - **Inputs without a recorded command.** Two of the four comparison inputs were ad hoc downloads, and the third is not a verified output of `download_sample.py` (see the table above). Which backend copy answered those downloads was not recorded either.
 - **A past day cannot be measured again with the same result**, because `:updated_at` keeps only the last touch. S2 therefore rests on the provenance above (its files are byte-identical to `6444932`), not on a rerun.
-- **One day of `measure_updates` with the final schema** (2026-12-04), and that day was not complete when it was measured (`day_complete` false). The publication had finished more than 12 hours earlier (S1, S2).
+- **Three days of `measure_updates` with the final schema** (2026-12-04 to 2026-12-06), none complete when it was measured (`day_complete` false). On each day the publication had finished more than 12 hours earlier (S2, S8, S10).
+- **Backend copies are seen only at the run times.** The table of backend copies above shows snapshots; what the copies answered between the runs is not known.
 
-### Measurement days still to add
+### Measurement days
 
-| Day | `measure_updates` (committed version) | Rows touched | Large batch | New rows | New rows 1 or 2 days old |
-|---|---|---|---|---|---|
-| 2026-12-05 | S6 failed (no current copy); TODO(2026-12-07) | | | | |
-| 2026-12-06 | TODO(2026-12-07) | | | | |
-| 2026-12-07 | TODO(2026-12-07) | | | | |
+| Day | `measure_updates` (committed version) | Rows touched | Large batch | New rows | New-row batches (UTC) | New rows 1 or 2 days old |
+|---|---|---|---|---|---|---|
+| 2026-12-05 | S6 and S7 failed (no current copy); S8 succeeded | 551,045 | 539,518 at 02:32:50.039Z | 11,477 | 02:58:40 to 02:58:46 | 11,277 (98.3%) |
+| 2026-12-06 | S9 failed (stale copies and HTTP 400); S10 succeeded | 554,718 | 543,313 at 02:33:03.869Z | 11,364 | 03:03:11 to 03:03:22 | 11,241 (98.9%) |
+| 2026-12-07 | TODO(2026-12-07) | | | | | |
 
 ## Responsible API use
 

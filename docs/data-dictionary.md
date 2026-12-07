@@ -90,7 +90,7 @@ Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
 
 ## System fields and the daily publication (#9)
 
-Measured from 2026-12-02 to 2026-12-04. The tags S1 to S5 name the tool, run, revision and command behind each number; they are listed under "Sources" in [ADR 0012](adr/0012-incremental-ingestion.md). How the measurements are run, and their limitations, is in [Source measurements](source-measurements.md#update-batches-and-changed-rows-9). TODO(2026-12-07): add the days 2026-12-05 to 2026-12-07.
+Measured from 2026-12-02 to 2026-12-06. The tags S1 to S11 name the tool, run, revision and command behind each number; they are listed under "Sources" in [ADR 0012](adr/0012-incremental-ingestion.md). How the measurements are run, and their limitations, is in [Source measurements](source-measurements.md#update-batches-and-changed-rows-9). TODO(2026-12-07): add the day 2026-12-07.
 
 ### System fields
 
@@ -98,37 +98,47 @@ Measured from 2026-12-02 to 2026-12-04. The tags S1 to S5 name the tool, run, re
 |---|---|
 | `:id` | Not measured. `compare_snapshots` treats it as a system field and does not compare it. |
 | `:version` | Not measured by a committed tool. `compare_snapshots` treats it as a system field and does not compare it. |
-| `:created_at` | When the row was first published (UTC). On 2026-12-04, the 12,265 rows with `:created_at` on that day were all in the batches after the large one; the large batch contained none (S2). |
+| `:created_at` | When the row was first published (UTC). On 2026-12-04, the 12,265 rows with `:created_at` on that day were all in the batches after the large one; the large batch contained none (S2). The same held for the 11,477 new rows of 2026-12-05 (S8) and the 11,364 of 2026-12-06 (S10). |
 | `:updated_at` | The time of the last touch only. The batch of 2026-12-03 02:33:02.204Z had 531,946 rows on 2026-12-03 and 11,099 on 2026-12-04, after the next publication had touched most of its rows again (S1). Filters such as `:updated_at >= '2026-12-04T00:00:00.000Z'` (a fixed timestamp with milliseconds and Z) work (S2). |
 
 ### Daily publication pattern
 
-One large batch (one exact `:updated_at` value) at about 02:33 UTC touches existing rows of all ages; the new rows follow in a few smaller batches 6 to 13 minutes later (S1).
+One large batch (one exact `:updated_at` value) at about 02:33 UTC touches existing rows of all ages; the new rows follow in a few smaller batches 6 to 30 minutes later (S1, S8, S10).
 
 | Publication day | Large batch | Rows in it | New-row batches (UTC) | Rows touched that day | `count(*)` after |
 |---|---|---|---|---|---|
 | 2026-12-02 | 02:32:44.527Z | 531,552 | 02:45:41 to 02:45:44 | 543,908 | 23,341,617 |
 | 2026-12-03 | 02:33:02.204Z | 531,946 | 02:39:24 to 02:39:26 | 544,606 | 23,354,243 |
 | 2026-12-04 | 02:33:04.398Z | 535,670 | 02:46:22 to 02:46:25 | 547,982 | 23,366,508 |
-| 2026-12-05 to 2026-12-07 | TODO(2026-12-07) | | | | |
+| 2026-12-05 | 02:32:50.039Z | 539,518 | 02:58:40 to 02:58:46 | 551,045 | 23,377,985 |
+| 2026-12-06 | 02:33:03.869Z | 543,313 | 03:03:11 to 03:03:22 | 554,718 | 23,389,349 |
+| 2026-12-07 | TODO(2026-12-07) | | | | |
 
-All values in this table are from S1: the first scheduled `measure_source` run after each publication (2026-12-02 19:50, 2026-12-03 11:45 and 2026-12-04 08:00 UTC), using only batch samples from a current backend copy.
+The values for 2026-12-02 to 2026-12-04 are from S1: the first scheduled `measure_source` run after each publication (2026-12-02 19:50, 2026-12-03 11:45 and 2026-12-04 08:00 UTC), using only batch samples from a current backend copy. On 2026-12-05 and 2026-12-06, the first scheduled runs after the publication (12:08 and 12:05 UTC) got no answer from a current copy, so those rows come from the evening runs (S11: 2026-12-05 20:37 and 2026-12-06 20:39 UTC) and, for the new-row batches, from `measure_updates` (S8, S10). The batch lists of S8 and S10 are identical to those of the current-copy batch samples of S11.
 
-The rows touched on 2026-12-04, by age (publication day minus the date of `created_date`; S2):
+The rows touched on each day, by age (publication day minus the date of `created_date`):
 
-| 0d | 1d | 2d | 3-7d | 8-30d | 31-60d | 61-365d | >365d |
-|---|---|---|---|---|---|---|---|
-| 0 | 567 | 11,971 | 54,084 | 50,387 | 9,413 | 182,721 | 238,839 |
+| Day | 0d | 1d | 2d | 3-7d | 8-30d | 31-60d | 61-365d | >365d | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | 0 | 567 | 11,971 | 54,084 | 50,387 | 9,413 | 182,721 | 238,839 | S2 |
+| 2026-12-05 | 0 | 479 | 11,365 | 55,630 | 51,644 | 9,861 | 179,514 | 242,552 | S8 |
+| 2026-12-06 | 0 | 610 | 11,110 | 57,926 | 52,155 | 10,344 | 175,137 | 247,436 | S10 |
 
-The oldest touched row had `created_date` 2020-01-01T11:48:00.000 (S2).
+On all three days, the oldest touched row had `created_date` 2020-01-01T11:48:00.000 (S2, S8, S10).
 
 ### Publication lag (observation)
 
-On 2026-12-04, the 12,265 new rows were 1 day old (567), 2 days old (11,460), 3 to 7 days old (223) or 8 to 30 days old (15), by `created_date` (S2). So 98.1% were 1 or 2 days old, and the oldest new row had `created_date` 2026-11-23T00:24:59.000 (S2). This is one day; whether the lag of about two days holds is open. TODO(2026-12-07): add the new-row ages for 2026-12-05 to 2026-12-07.
+On 2026-12-04, the 12,265 new rows were 1 day old (567), 2 days old (11,460), 3 to 7 days old (223) or 8 to 30 days old (15), by `created_date` (S2). So 98.1% were 1 or 2 days old, and the oldest new row had `created_date` 2026-11-23T00:24:59.000 (S2).
+
+On 2026-12-05, the 11,477 new rows were 1 day old (479), 2 days old (10,798), 3 to 7 days old (190) or 8 to 30 days old (10) (S8): 98.3% were 1 or 2 days old, and the oldest had `created_date` 2026-11-23T03:00:13.000 (S8).
+
+On 2026-12-06, the 11,364 new rows were 1 day old (610), 2 days old (10,631), 3 to 7 days old (115), 8 to 30 days old (6) or 61 to 365 days old (2) (S10): 98.9% were 1 or 2 days old, and the oldest had `created_date` 2026-09-15T06:36:42.000, 82 days before the publication day (S10). Such a late arrival is outside the window of the 60-day fallback; see the context of [ADR 0012](adr/0012-incremental-ingestion.md).
+
+These are three days; whether the lag of about two days holds is open. TODO(2026-12-07): add the new-row ages for 2026-12-07.
 
 ### Re-publication with a changed created_date
 
-In the publication of 2026-12-03, `created_date` changed in 4,087 of the compared rows, `complaint_type` in 4,087, `landmark` in 4,087 and `descriptor` in 4,088 (S4; `compare_snapshots` counts each field separately). An ad hoc inspection on 2026-12-04, made without a committed tool and therefore given here without numbers, found that these fields changed together, that the rows were HPD requests, that `complaint_type` changed only in letter case (for example `HEAT/HOT WATER` to `Heat/Hot Water`), and that `created_date` mostly changed only in the time of day, with a few rows moving to another date. Because `created_date` can change, a row can move between `created_date` partitions; ADR 0012 therefore merges by `unique_key` across the whole table. Whether such re-publications repeat is unknown. TODO(2026-12-07): measure the date changes with a committed tool.
+In the publication of 2026-12-03, `created_date` changed in 4,087 of the compared rows, `complaint_type` in 4,087, `landmark` in 4,087 and `descriptor` in 4,088 (S4; `compare_snapshots` counts each field separately). An ad hoc inspection on 2026-12-04, made without a committed tool and therefore given here without numbers, found that these fields changed together, that the rows were HPD requests, that `complaint_type` changed only in letter case (for example `HEAT/HOT WATER` to `Heat/Hot Water`), and that `created_date` mostly changed only in the time of day, with a few rows moving to another date. Because `created_date` can change, a row can move between `created_date` partitions; ADR 0012 therefore merges by `unique_key` across the whole table. Whether such re-publications repeat is unknown, and the date changes are not yet measured with a committed tool.
 
 ## Timestamps
 
