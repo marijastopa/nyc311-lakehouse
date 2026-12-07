@@ -4,14 +4,17 @@ version = "0.1.0"
 description = "Lakehouse data platform for NYC 311 service requests"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "duckdb>=2.0.1",
     "httpx>=0.29.0",
-    "pandas>=3.1.2",
 ]
 
 [dependency-groups]
+# duckdb and pandas are used only by the notebooks, so they stay out of the runtime set
+# that `uv sync --no-dev` installs in the job holding the API token (#23).
 dev = [
+    "duckdb>=2.0.1",
     "ipykernel>=7.4.0",
+    "pandas>=3.1.2",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff==0.17.6",
 ]
