@@ -145,7 +145,7 @@ Two further tools answer the question of #9, how big the daily update batches ar
 
 ### Running the tools
 
-`ingestion/measure_updates.py` measures whole UTC days of `:updated_at` with server-side aggregation: rows, batches, new rows per batch, and the age distribution of all touched rows and of the new rows. It calls the API (it needs the app token), rejects answers from a backend copy that is stale or unknown, and sends 21 queries per day plus retries:
+`ingestion/measure_updates.py` measures whole UTC days of `:updated_at` with server-side aggregation: rows, batches, new rows per batch, and the age distribution of all touched rows and of the new rows. It calls the API (it needs the app token), rejects answers from a backend copy that is stale or unknown and HTTP 400 answers that say no copy can serve the query, and sends 21 queries per day plus retries:
 
 ```bash
 uv run python -m ingestion.measure_updates --start 2026-12-04 --end 2026-12-04 --output data/measurements/updates/2026-12-04_2026-12-04.json
@@ -224,7 +224,7 @@ The table also holds the successful runs for 2026-12-05 (S8) and 2026-12-06 (S10
 | S13 | 140 (99, 41) | 12 queries | 8 queries, all `soql.query-coordinator.no-secondaries-for-all-datasets`, all `q6_new_age_*`, after 0 to 5 rejected answers | `q5_oldest_created_date`, after 634.2 s |
 | S14 | 200 (152, 48) | 20 queries | 0 | `q5_oldest_created_date`, after 624.3 s |
 
-All answers had `x-soda2-cached: false`. As in S9, the HTTP 400 answers carry only the `date` and `x-socrata-requestid` headers. `measure_updates` ends a query at an HTTP 400 instead of repeating it with a new alias, as it does for a stale answer, so these queries made fewer attempts than the others.
+All answers had `x-soda2-cached: false`. As in S9, the HTTP 400 answers carry only the `date` and `x-socrata-requestid` headers. At revision `2b907ca`, `measure_updates` ended a query at an HTTP 400 instead of repeating it with a new alias, as it does for a stale answer, so these queries made fewer attempts than the others; since schema version 2, it repeats them.
 
 ### Backend copies on 2026-12-05 to 2026-12-07 (observation)
 
@@ -270,7 +270,7 @@ In the second comparison, 224 rows were new (their key was not in the snapshot) 
 - **Two publications.** Each comparison covers one publication (2026-12-02 and 2026-12-03).
 - **Inputs without a recorded command.** Two of the four comparison inputs were ad hoc downloads, and the third is not a verified output of `download_sample.py` (see the table above). Which backend copy answered those downloads was not recorded either.
 - **A past day cannot be measured again with the same result**, because `:updated_at` keeps only the last touch. S2 therefore rests on the provenance above (its files are byte-identical to `6444932`), not on a rerun.
-- **Three days of `measure_updates` with the final schema** (2026-12-04 to 2026-12-06), none complete when it was measured (`day_complete` false). On each day the publication had finished more than 12 hours earlier (S2, S8, S10). The three attempts for 2026-12-07 gave no result (S12 to S14).
+- **Three days of `measure_updates` with the committed query set (schema version 1)** (2026-12-04 to 2026-12-06), none complete when it was measured (`day_complete` false). On each day the publication had finished more than 12 hours earlier (S2, S8, S10). The three attempts for 2026-12-07 gave no result (S12 to S14).
 - **Backend copies are seen only at the run times.** The table of backend copies above shows snapshots; what the copies answered between the runs is not known.
 
 ### Measurement days

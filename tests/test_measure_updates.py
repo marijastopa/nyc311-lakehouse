@@ -52,6 +52,17 @@ OLDEST = "2019-03-01T08:15:00.000"
 OLDEST_NEW = "2025-11-30T10:00:00.000"
 
 Reply = Callable[[httpx.Request], httpx.Response]
+NO_SECONDARIES_FOR_ALL = "soql.query-coordinator.no-secondaries-for-all-datasets"
+NO_SECONDARIES_FOR_ONE = "soql.query-coordinator.no-secondaries-for-dataset"
+QUERY_KEYS = [
+    "q1",
+    "q2",
+    "q3",
+    *(f"q4_{i}" for i in range(1, len(AGE_BUCKETS) + 1)),
+    "q5",
+    *(f"q6_{i}" for i in range(1, len(AGE_BUCKETS) + 1)),
+    "q7",
+]
 KEY_PATTERN = re.compile(r"_(\d{8})_(q\d(?:_\d)?)_a(\d+)\b")
 
 
@@ -88,6 +99,16 @@ def reply(rows: Callable[[list[str]], list[dict[str, Any]]], headers: dict[str, 
 
 def value_reply(value: str) -> Reply:
     return reply(lambda a: [{a[0]: value}], CURRENT)
+
+
+def error_reply(code: str) -> Reply:
+    """An HTTP 400 as SODA3 sends it: a JSON error body and no backend-copy headers."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {"code": code, "message": "No secondaries available"}
+        return httpx.Response(400, json=body, headers={"X-Socrata-RequestId": "req-1"})
+
+    return handler
 
 
 def default_reply(request: httpx.Request) -> httpx.Response:
@@ -260,7 +281,7 @@ def test_full_run_writes_json_and_table(tmp_path: Path, capsys: pytest.CaptureFi
         "settings",
         "days",
     ]
-    assert record["schema_version"] == 1
+    assert record["schema_version"] == 2
     assert record["dataset_id"] == DATASET
     assert record["revision"] == "abc123"
     assert record["started_at"] == "2026-12-04T10:15:00.123Z"
@@ -610,7 +631,7 @@ def test_overwrite_replaces_an_existing_output(tmp_path: Path) -> None:
 
     assert run(out, FakeApi(), "--overwrite") == 0
 
-    assert load(out)["schema_version"] == 1
+    assert load(out)["schema_version"] == 2
 
 
 def test_output_created_during_the_run_is_not_replaced(
@@ -635,3 +656,86 @@ def test_output_created_during_the_run_is_not_replaced(
     assert list(tmp_path.iterdir()) == [out]
     assert "Could not write" in caplog.text
     assert DAY in capsys.readouterr().out
+
+
+def attempts_of(api: FakeApi, key: str) -> list[str]:
+    return [query_text(r) for r in api.requests if key_of(r)[1] == key]
+
+
+@pytest.mark.parametrize("code", [NO_SECONDARIES_FOR_ALL, NO_SECONDARIES_FOR_ONE])
+def test_no_secondary_answer_is_rejected_and_retried(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, code: str
+) -> None:
+    api = FakeApi({"q1": {1: error_reply(code)}})
+    out = tmp_path / "out.json"
+
+    assert run(out, api) == 0
+
+    q1 = query_named(load(out)["days"][0], "q1_total")
+    assert q1["attempts"] == 2
+    assert q1["elapsed_seconds"] == 2 * SECONDS_PER_REQUEST
+    assert "error" not in q1
+    [rejected] = q1["rejected"]
+    assert (rejected["attempt"], rejected["state"]) == (1, "no_secondary")
+    assert rejected["meta"]["x-socrata-requestid"] == "req-1"
+    first, second = attempts_of(api, "q1")
+    assert aliases(first) != aliases(second)
+    assert f"q1_total attempt 1: no_secondary answer rejected (code {code})" in caplog.text
+
+
+def test_other_http_400_still_ends_the_query(tmp_path: Path) -> None:
+    api = FakeApi({"q1": error_reply("soql.analyzer.typechecker.type-mismatch")})
+    out = tmp_path / "out.json"
+
+    assert run(out, api) == 1
+
+    q1 = query_named(load(out)["days"][0], "q1_total")
+    assert q1["attempts"] == 1
+    assert q1["rejected"] == []
+    assert "soql.analyzer.typechecker.type-mismatch" in q1["error"]
+
+
+def test_only_no_secondary_answers_use_up_the_attempts(tmp_path: Path) -> None:
+    api = FakeApi({"q2": error_reply(NO_SECONDARIES_FOR_ALL)})
+    out = tmp_path / "out.json"
+
+    assert run(out, api, "--max-attempts", "3") == 1
+
+    q2 = query_named(load(out)["days"][0], "q2_batches")
+    assert q2["error"] == "no current answer in 3 attempts"
+    assert q2["attempts"] == 3
+    assert [r["state"] for r in q2["rejected"]] == ["no_secondary"] * 3
+    assert q2["elapsed_seconds"] == 3 * SECONDS_PER_REQUEST
+
+
+def test_stale_and_no_secondary_answers_are_rejected_in_order(tmp_path: Path) -> None:
+    api = FakeApi(
+        {"q1": {1: reply(lambda a: [{a[0]: "999"}], STALE), 2: error_reply(NO_SECONDARIES_FOR_ONE)}}
+    )
+    out = tmp_path / "out.json"
+
+    assert run(out, api) == 0
+
+    day = load(out)["days"][0]
+    q1 = query_named(day, "q1_total")
+    assert day["total_rows"] == 105
+    assert q1["attempts"] == 3
+    assert [(r["attempt"], r["state"]) for r in q1["rejected"]] == [
+        (1, "stale"),
+        (2, "no_secondary"),
+    ]
+    assert q1["elapsed_seconds"] == 3 * SECONDS_PER_REQUEST
+
+
+def test_run_with_a_no_secondary_answer_per_query_writes_version_2(tmp_path: Path) -> None:
+    api = FakeApi({key: {1: error_reply(NO_SECONDARIES_FOR_ALL)} for key in QUERY_KEYS})
+    out = tmp_path / "out.json"
+
+    assert run(out, api) == 0
+
+    record = load(out)
+    assert record["schema_version"] == 2
+    [day] = record["days"]
+    assert len(day["queries"]) == len(QUERY_KEYS)
+    assert all(q["attempts"] == 2 and "error" not in q for q in day["queries"])
+    assert all(value is True for value in day["checks"].values())
