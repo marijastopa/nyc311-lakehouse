@@ -375,6 +375,25 @@ gh run watch <run-id>
   - "… is already published with different content": the workflow refuses to overwrite it. Find out how two different files got the same name before doing anything else.
   - A push still rejected after one rebase: re-run the failed jobs.
 
+### Capture the scheduled runs
+
+`ingestion/schedule_report.py` reports how the scheduled runs behaved: missing cron slots, delays, outcomes and runs that hit the `--max-minutes` budget. It reads a capture folder offline, so the report can be regenerated from recorded inputs. Make the capture from the repository root; the `measurements` branch is read with `git archive` and never checked out:
+
+```bash
+start=2026-12-04
+end=2026-12-11
+capture="data/schedule/$(date -u +%Y-%m-%d)"
+mkdir -p "$capture/branch"
+git fetch origin measurements
+git rev-parse origin/measurements > "$capture/branch-commit.txt"
+git archive "$(cat "$capture/branch-commit.txt")" | tar -x -C "$capture/branch"
+gh api --paginate --slurp "repos/{owner}/{repo}/actions/workflows/measure-source.yml/runs?per_page=100&created=$start..$end" > "$capture/runs.json"
+date -u +%Y-%m-%dT%H:%M:%SZ > "$capture/captured-at.txt"
+uv run python -m ingestion.schedule_report --capture-dir "$capture" --start "$start" --end "$end" --output "$capture/report.json"
+```
+
+The report range ends before `end`, but the `created` filter includes the day `end`, one day past the range, so a run for the last slot that GitHub creates after midnight is still included. If the runs in `runs.json` do not add up to `total_count`, the report exits with code 1.
+
 ### Reduce the schedule
 
 If the load on the public API should be reduced, for example after the observation window ends on 2027-01-31, change the cron in `.github/workflows/measure-source.yml` from `17 */3 * * *` to a longer interval such as `17 */4 * * *` in a pull request. Existing files stay valid, and the analysis uses `started_at`, not the schedule.
