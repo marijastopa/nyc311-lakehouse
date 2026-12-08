@@ -145,7 +145,7 @@ Two further tools answer the question of #9, how big the daily update batches ar
 
 ### Running the tools
 
-`ingestion/measure_updates.py` measures whole UTC days of `:updated_at` with server-side aggregation: rows, batches, new rows per batch, and the age distribution of all touched rows and of the new rows. It calls the API (the owner runs it), rejects answers from a backend copy that is stale or unknown, and sends 21 queries per day plus retries:
+`ingestion/measure_updates.py` measures whole UTC days of `:updated_at` with server-side aggregation: rows, batches, new rows per batch, and the age distribution of all touched rows and of the new rows. It calls the API (it needs the app token), rejects answers from a backend copy that is stale or unknown, and sends 21 queries per day plus retries:
 
 ```bash
 uv run python -m ingestion.measure_updates --start 2026-12-04 --end 2026-12-04 --output data/measurements/updates/2026-12-04_2026-12-04.json

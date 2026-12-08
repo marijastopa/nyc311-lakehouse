@@ -58,12 +58,22 @@ Directories are created when their first real file is added.
 
 ## Prerequisites
 
-- Developed and tested on macOS (Apple Silicon), with at least 16 GB RAM (32 GB recommended)
+Developed and tested on macOS (Apple Silicon).
+
+Phase 1 (local, without a cluster):
+
+- uv (Python 3.12), direnv and make
+- A free NYC Open Data app token
+
+pre-commit comes with `uv sync` and installs its hooks, including gitleaks, on first use.
+
+Full platform (later phases):
+
+- At least 16 GB RAM (32 GB recommended)
 - Docker Desktop, with at least 12 GB of memory allocated to it
 - k3d, kubectl, Helm, Terraform
-- uv (Python 3.12), Node.js (via fnm), Java 21 (for Spark)
-- sops, age, gitleaks, Trivy, direnv (pre-commit is installed by `uv sync`)
-- A free NYC Open Data app token
+- Node.js (via fnm), Java 21 (for Spark)
+- sops, age, Trivy
 
 Exact tool versions will be pinned as components are added.
 
@@ -73,7 +83,7 @@ Exact tool versions will be pinned as components are added.
 
 Phase 1 runs locally, without a cluster.
 
-1. Install the prerequisites listed above.
+1. Install the Phase 1 prerequisites listed above.
 2. Install the Python environment, including pre-commit from `uv.lock`, and the git hooks:
 
    ```bash
