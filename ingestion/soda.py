@@ -43,6 +43,15 @@ MAX_BACKOFF_SECONDS = 30.0
 MAX_RETRY_AFTER_SECONDS = 300.0
 MAX_ERROR_MESSAGE_CHARS = 300
 
+# HTTP 400 codes for a valid query that no backend copy can serve at the moment; the caller
+# treats them like a stale answer (ADR 0012, decision b).
+NO_SECONDARY_ERROR_CODES = frozenset(
+    {
+        "soql.query-coordinator.no-secondaries-for-all-datasets",
+        "soql.query-coordinator.no-secondaries-for-dataset",
+    }
+)
+
 # Response headers kept as query metadata, by lowercase name. An allowlist, so cookies and any
 # other unexpected header are never stored. The x-soda2-* headers are undocumented: they were
 # present on every SODA3 response on 2026-12-02. The meanings below are observations from
@@ -125,6 +134,15 @@ def retry_after_seconds(response: httpx.Response) -> float | None:
     return seconds
 
 
+def error_body(response: httpx.Response) -> dict[str, Any]:
+    """The JSON object of an error response, or an empty dict for any other body."""
+    try:
+        data = response.json()
+    except ValueError:  # not JSON, including an empty body
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def api_error_message(response: httpx.Response) -> str:
     """One-line, truncated description of an error response, taken from its body.
 
@@ -133,11 +151,8 @@ def api_error_message(response: httpx.Response) -> str:
     Only the response body is read, so request headers (and the app token) never appear.
     """
     text = ""
-    try:
-        data = response.json()
-    except ValueError:  # not JSON, including an empty body
-        data = None
-    if isinstance(data, dict) and isinstance(data.get("message"), str):
+    data = error_body(response)
+    if isinstance(data.get("message"), str):
         text = data["message"]
         code = data.get("code")
         if text.strip() and isinstance(code, str) and code.strip():
@@ -148,6 +163,17 @@ def api_error_message(response: httpx.Response) -> str:
     if len(text) > MAX_ERROR_MESSAGE_CHARS:
         text = text[: MAX_ERROR_MESSAGE_CHARS - 1] + "…"
     return text
+
+
+def api_error_code(response: httpx.Response) -> str | None:
+    """The code of a SODA3 error body, or None if the body has no string code."""
+    code = error_body(response).get("code")
+    return code if isinstance(code, str) else None
+
+
+def is_no_secondary_error(response: httpx.Response) -> bool:
+    """Whether the response is an HTTP 400 with one of NO_SECONDARY_ERROR_CODES, matched exactly."""
+    return response.status_code == 400 and api_error_code(response) in NO_SECONDARY_ERROR_CODES
 
 
 def response_metadata(response: httpx.Response) -> dict[str, str]:

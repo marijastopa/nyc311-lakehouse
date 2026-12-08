@@ -29,7 +29,9 @@ rows get the same age distribution as all changed rows, and their oldest created
 Backend copies: the API is served by copies that can lag a daily batch. Every answer is
 checked with soda.out_of_date_state(); an answer that is stale or unknown (header missing or
 unreadable) is rejected and the query is repeated with a new column alias, which bypasses the
-per-copy query cache, up to --max-attempts times. Rejected answers are kept in the output.
+per-copy query cache, up to --max-attempts times. An HTTP 400 that says no copy can serve the
+query (soda.NO_SECONDARY_ERROR_CODES) is rejected and repeated the same way; any other HTTP
+error ends the query. Rejected answers are kept in the output.
 
 Limitations:
   - :updated_at keeps only the last change of a row, so a past day shows only the rows that
@@ -44,15 +46,18 @@ Limitations:
   - A failed query (an HTTP error, no current answer, or an unexpected answer) is recorded as
     an error for that query; the other metrics of the day are still computed and written.
 
-Output: a table on stdout and one JSON file (--output), written atomically. Schema version 1:
+Output: a table on stdout and one JSON file (--output), written atomically. Schema version 2:
   schema_version, dataset_id, revision, started_at, finished_at, start, end, settings, days
 Each day has day, day_complete, window, total_rows, batch_count, batch_size_classes,
 batch_size_stats, batches (updated_at, rows, new_rows, earlier_rows), new_rows, earlier_rows,
 age_buckets, missing_created_date, oldest_created_date, new_age_buckets,
 new_missing_created_date, oldest_new_created_date, checks and queries (name, query, attempts,
-elapsed_seconds, meta, rejected, and error if the query failed). elapsed_seconds comes from a
+elapsed_seconds, meta, rejected, and error if the query failed). Each rejected entry has
+attempt, state (stale, unknown or no_secondary) and meta. elapsed_seconds comes from a
 monotonic clock and covers all attempts of the query, including the client's own retries.
-Values that could not be measured are null.
+Values that could not be measured are null. In version 1, an HTTP 400 with one of the no-copy
+codes ended the query with an error instead of being rejected and repeated; all measure_updates
+files cited in ADR 0012 are version 1.
 
 Exit codes:
   0  The file was written, no query failed and every check passed.
@@ -71,7 +76,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -84,7 +89,9 @@ from ingestion.soda import (
     Row,
     SodaClient,
     UnexpectedResponseError,
+    api_error_code,
     format_timestamp,
+    is_no_secondary_error,
     out_of_date_state,
     parse_count,
     response_metadata,
@@ -93,7 +100,7 @@ from ingestion.soda import (
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_DATASET = "erm2-nwe9"
 DEFAULT_MAX_ATTEMPTS = 10
 BATCH_PAGE_SIZE = 10_000
@@ -113,6 +120,7 @@ Clock = Callable[[], datetime]
 Monotonic = Callable[[], float]
 Record = dict[str, Any]
 QueryLog = dict[str, Any]
+RejectedState = Literal["stale", "unknown", "no_secondary"]
 # Builds the query for one attempt: alias suffix in, (SoQL, aliases by role) out.
 Builder = Callable[[str], tuple[str, dict[str, str]]]
 
@@ -184,8 +192,9 @@ def query_current(
 ) -> tuple[QueryLog, list[Row] | None, dict[str, str]]:
     """Run one logical query until a backend copy that is current for the dataset answers.
 
-    Stale and unknown answers are rejected (fail closed) and repeated with a new alias. Returns
-    the query log, the accepted rows (None on failure) and the aliases of the accepted query.
+    Stale and unknown answers, and HTTP 400 answers with a no-copy code, are rejected (fail
+    closed) and repeated with a new alias. Returns the query log, the accepted rows (None on
+    failure) and the aliases of the accepted query.
     elapsed_seconds in the log covers all attempts.
     """
     start = monotonic()
@@ -203,6 +212,10 @@ def query_current(
         log["elapsed_seconds"] = round(monotonic() - start, 3)
         return log, rows, aliases
 
+    def reject(attempt: int, state: RejectedState, meta: dict[str, str], detail: str) -> None:
+        log["rejected"].append({"attempt": attempt, "state": state, "meta": meta})
+        logger.warning("%s attempt %d: %s answer rejected (%s)", name, attempt, state, detail)
+
     for attempt in range(1, max_attempts + 1):
         soql, aliases = build(f"a{attempt}")
         log["query"] = soql
@@ -212,6 +225,10 @@ def query_current(
                 dataset_id, soql, page_number=1, page_size=page_size
             )
         except httpx.HTTPStatusError as exc:  # includes RetryAfterTooLongError
+            if is_no_secondary_error(exc.response):
+                code = api_error_code(exc.response)
+                reject(attempt, "no_secondary", response_metadata(exc.response), f"code {code}")
+                continue
             log["meta"] = response_metadata(exc.response)
             log["error"] = describe_error(exc)
             return done(None)
@@ -227,14 +244,8 @@ def query_current(
         if state == "current":
             log["meta"] = result.metadata
             return done(result.rows)
-        log["rejected"].append({"attempt": attempt, "state": state, "meta": result.metadata})
-        logger.warning(
-            "%s attempt %d: %s answer rejected (copy %s)",
-            name,
-            attempt,
-            state,
-            result.metadata.get("x-soda2-secondary", "unknown"),
-        )
+        copy = result.metadata.get("x-soda2-secondary", "unknown")
+        reject(attempt, state, result.metadata, f"copy {copy}")
 
     log["error"] = f"no current answer in {max_attempts} attempts"
     return done(None)

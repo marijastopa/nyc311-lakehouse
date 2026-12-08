@@ -13,6 +13,8 @@ from ingestion.soda import (
     RetryAfterTooLongError,
     SodaClient,
     UnexpectedResponseError,
+    api_error_code,
+    is_no_secondary_error,
     out_of_date_state,
     response_metadata,
     validate_dataset_id,
@@ -22,6 +24,8 @@ DUMMY_APP_KEY = "dummy-value-for-tests"
 DATASET = "abcd-1234"
 TYPE_MISMATCH = "Type mismatch: expected floating_timestamp, but found fixed_timestamp"
 TYPE_MISMATCH_CODE = "soql.analyzer.typechecker.type-mismatch"
+NO_SECONDARIES_FOR_ALL = "soql.query-coordinator.no-secondaries-for-all-datasets"
+NO_SECONDARIES_FOR_ONE = "soql.query-coordinator.no-secondaries-for-dataset"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -473,3 +477,42 @@ def test_out_of_date_state_reads_metadata_from_a_response() -> None:
 
     assert out_of_date_state(result.metadata, "erm2-nwe9") == "stale"
     assert out_of_date_state(result.metadata, "76ig-c548") == "current"
+
+
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        (
+            httpx.Response(400, json={"code": TYPE_MISMATCH_CODE, "message": "x"}),
+            TYPE_MISMATCH_CODE,
+        ),
+        (httpx.Response(400, json={"message": TYPE_MISMATCH}), None),
+        (httpx.Response(400, json={"code": 42}), None),
+        (httpx.Response(400, json=[{"code": TYPE_MISMATCH_CODE}]), None),
+        (httpx.Response(400, content=b"{not json"), None),
+        (httpx.Response(400, content=b""), None),
+    ],
+    ids=["code", "no code", "non-string code", "JSON list", "invalid JSON", "empty body"],
+)
+def test_api_error_code(response: httpx.Response, expected: str | None) -> None:
+    assert api_error_code(response) == expected
+
+
+@pytest.mark.parametrize("code", [NO_SECONDARIES_FOR_ALL, NO_SECONDARIES_FOR_ONE])
+def test_no_secondary_codes_are_recognised(code: str) -> None:
+    assert is_no_secondary_error(httpx.Response(400, json={"code": code, "message": "x"}))
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(400, json={"code": TYPE_MISMATCH_CODE}),
+        httpx.Response(500, json={"code": NO_SECONDARIES_FOR_ALL}),
+        httpx.Response(400, json={"code": NO_SECONDARIES_FOR_ALL.upper()}),
+        httpx.Response(400, json={"code": f" {NO_SECONDARIES_FOR_ALL} "}),
+        httpx.Response(400, content=b"No secondaries available"),
+    ],
+    ids=["other 400 code", "status 500", "other case", "surrounding spaces", "non-JSON body"],
+)
+def test_other_errors_are_not_no_secondary(response: httpx.Response) -> None:
+    assert not is_no_secondary_error(response)
