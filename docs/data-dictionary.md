@@ -27,20 +27,21 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - Results have no implicit order. Paging must use an explicit `ORDER BY` to be stable.
 - JSON responses return numeric values as strings (for example `"row_count": "23320123"`). Ingestion casts each field explicitly to its type instead of relying on JSON types.
 - Error responses are JSON objects with `code`, `error`, `message`, `status`, `data` and `source`; for example a SoQL type error returns HTTP 400 with code `soql.analyzer.typechecker.type-mismatch`. SoQL date functions such as `date_trunc_ymd` accept only floating timestamps, so they cannot be applied to the system fields `:created_at` and `:updated_at`.
+- Transient errors: valid queries can fail with HTTP 400 and the code `soql.query-coordinator.no-secondaries-for-all-datasets` or `soql.query-coordinator.no-secondaries-for-dataset`; the same queries are answered at other times. [ADR 0012](adr/0012-incremental-ingestion.md#decision), decision b, treats them like a stale answer, not as a request error. The client retries HTTP 429, 500, 502, 503 and 504 (`RETRY_STATUS_CODES` in `ingestion/soda.py`) but not these 400 codes, and `ingestion/measure_updates.py` does not yet retry them either ([#54](https://github.com/marijastopa/nyc311-lakehouse/issues/54)).
 
 ## Publishing schedule and freshness
 
 - `erm2-nwe9` is updated once a day. On 2026-12-01 the catalog reported the last data update at 03:05 UTC.
-- In a sample query, records loaded on the same day had identical system timestamps (`:created_at`, `:updated_at`), which suggests they are set per publication batch. This is verified in #9.
-- After the 2026-12-01 update, the newest `created_date` was 2026-11-29 02:06, so the data lags real time by roughly two days. The exact lag and how far back records change are measured in #9.
-- Freshness, row counts and batches are measured automatically every three hours (#18); see [Source measurements](source-measurements.md). On 2026-12-02 the API was served by two backend copies, one of them a full daily batch behind for more than 10 hours, and the undocumented response header `x-soda2-data-out-of-date` named the dataset on every answer from the lagging copy.
+- In a sample query, records loaded on the same day had identical system timestamps (`:created_at`, `:updated_at`), which suggested that they are set per publication batch. #9 confirmed this; see [System fields and the daily publication](#system-fields-and-the-daily-publication-9).
+- After the 2026-12-01 update, the newest `created_date` was 2026-11-29 02:06, so the data lags real time by roughly two days. The measured lag is in [Publication lag](#publication-lag-observation); how far back records change is in the context of [ADR 0012](adr/0012-incremental-ingestion.md).
+- Freshness, row counts and batches are measured by a workflow scheduled every three hours (#18); see [Source measurements](source-measurements.md), where [scheduled runs can be late or missing](source-measurements.md#methodology-and-limitations). On 2026-12-02 the API was served by two backend copies, one of them a full daily batch behind for more than 10 hours, and the undocumented response header `x-soda2-data-out-of-date` named the dataset on every answer from the lagging copy. Later observations of the backend copies are in [ADR 0012](adr/0012-incremental-ingestion.md).
 
 ## Sample download (January 2026)
 
 - Dataset `erm2-nwe9`, `created_date` from 2026-01-01 (inclusive) to 2026-02-01 (exclusive): 348,558 rows; written rows matched `count(*)` and every `unique_key` was unique.
 - `SELECT *` on the SODA3 query endpoint returns the system fields (`:id`, `:version`, `:created_at`, `:updated_at`) and the `:@computed_region_*` fields.
 - The download took about 11 minutes: 35 pages of up to 10,000 rows, plus one retry after a read timeout and the final `count(*)` query.
-- As JSON Lines the sample is 616 MB (615,584,639 bytes), about 1.8 kB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 41 GB, which supports loading full history from the CSV export rather than through the API (ADR 0006).
+- As JSON Lines the sample is 616 MB (615,584,639 bytes), about 1.8 kB per row. Extrapolated to the 23.3 million rows from 2020 onward, that would be roughly 41 GB, which supports loading full history from the CSV export rather than through the API ([ADR 0012](adr/0012-incremental-ingestion.md), which keeps the CSV initial load of ADR 0006).
 
 ## Profile of the January 2026 sample (#8)
 
@@ -60,11 +61,22 @@ Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
 
 ### Categories
 
-- `complaint_type` has 173 distinct values, 171 after trimming and upper-casing. Casing differs between agencies, for example `HEAT/HOT WATER` and `Illegal Parking`.
-- The 30 most common complaint types cover 87.2% of requests, below the 90% target of #11.
+- `complaint_type` has 173 distinct values, 171 after normalisation with `normalise_complaint_type` in `jobs/categories.py` (casefold, strip, collapse whitespace) (C1). Casing differs between agencies, for example `HEAT/HOT WATER` and `Illegal Parking`, and within a type: in January `plumbing` occurs as `PLUMBING` (8,695) and `Plumbing` (259), and `elevator` as `Elevator` (2,003) and `ELEVATOR` (146) (C1); in July also `general`, as `GENERAL` (4,501) and `General` (1) (C2).
+- The 30 most common normalised types cover 87.27% of requests (C1).
+- The category mapping of #11 is `jobs/complaint_categories.toml`: 11 categories plus `other`, and 55 complaint types. It covers 93.50% of requests in January (C1) and 91.38% in July 2026 (C2).
 - The largest types in January are `HEAT/HOT WATER` (22.9%), `Illegal Parking` (14.0%) and `Noise - Residential` (8.2%).
 - Agencies: HPD 37.2%, NYPD 34.2%, DSNY 11.9%; all others below 5%.
 - `borough` is `Unspecified` for 218 requests (0.06%). `status` has seven values, including `Unspecified` (3 requests).
+
+C1 and C2 are runs of the committed category CLI on 2026-12-08 (local files, no API):
+
+- C1: `uv run python -m jobs.categories data/sample/erm2-nwe9_2026-01-01_2026-02-01.jsonl` (348,558 rows, sha256 `3f10340b6c8251a01e4833c8e5985c5a370f4001b840c203613cf5a71eb9f38f`)
+- C2: `uv run python -m jobs.categories data/sample/erm2-nwe9_2026-07-01_2026-08-01.jsonl` (343,196 rows, sha256 `aa0a2ce9f45e5f7da734dba210316d3ef443d05cf365a542bd01b016f06915a0`)
+
+### Complaint type changes
+
+- **DEP water and sewer types.** In the July 2026 sample, `water system` and `sewer` have no requests in the last days of the month while `water maintenance` and `sewer maintenance` continue (ad hoc inspection of the July 2026 sample, cause not confirmed). Whether the old types stopped for good is not visible in this sample. All four types map to `water_sewer` in `jobs/complaint_categories.toml`, so the category series stays continuous. A data check in Phase 4 will flag a type that stops abruptly while another one starts.
+- **HPD letter case.** An ad hoc inspection found that a re-publication of HPD requests changed `complaint_type` only in letter case, for example `HEAT/HOT WATER` to `Heat/Hot Water`; see [Re-publication with a changed created_date](#re-publication-with-a-changed-created_date). `normalise_complaint_type` maps such spellings to one type.
 
 ### Open and closed requests
 
@@ -86,7 +98,7 @@ Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
 
 - `:created_at` has only 51 distinct values, from 2026-01-02 to 2026-11-21, with both extremes around 02:31–02:33 UTC. This indicates daily publication batches, and at least one January request was first published in November.
 - `:updated_at` has 341 distinct values up to 2026-12-01, and every row has an `:updated_at` later than its `:created_at`.
-- A re-pull of the last 60 days by `created_date`, the fallback in ADR 0006, would therefore miss late-arriving and late-updated records. #9 measures whether a watermark on `:updated_at` captures them.
+- A re-pull of the last 60 days by `created_date`, the fallback in ADR 0006, would therefore miss late-arriving and late-updated records. [ADR 0012](adr/0012-incremental-ingestion.md) answers the question of #9: it adopts a watermark on `:updated_at` and rejects the 60-day fallback.
 
 ## System fields and the daily publication (#9)
 
