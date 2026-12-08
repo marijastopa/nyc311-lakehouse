@@ -159,6 +159,8 @@ uv run python -m ingestion.compare_snapshots --before data/q6b/erm2-nwe9_2026-11
 
 `--ignore-field NAME` (repeatable) excludes a field from "changed"; the per-field counts still include it.
 
+Both tools refuse to replace an existing `--output` file and exit with code 2 unless `--overwrite` is given.
+
 ### How the comparison inputs were produced
 
 | File | Rows | sha256 | How it was produced |

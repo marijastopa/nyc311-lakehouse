@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from ingestion import compare_snapshots
 from ingestion.ages import AGE_LABELS
 from ingestion.compare_snapshots import FileStats, compare, main, stream_before
 
@@ -317,3 +318,53 @@ def test_usage_errors_exit_2(tmp_path: Path, extra: list[str]) -> None:
         )
 
     assert excinfo.value.code == 2
+
+
+def snapshot_args(tmp_path: Path, out: Path, *extra: str) -> list[str]:
+    before = write_jsonl(tmp_path / "before.jsonl", [row("1")])
+    after = write_jsonl(tmp_path / "after.jsonl", [touched(row("1"), status="Closed")])
+    return ["--before", str(before), "--after", str(after), "--output", str(out), *extra]
+
+
+def test_existing_output_exits_2_before_reading_the_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def no_compare(*args: object) -> None:
+        raise AssertionError("the inputs must not be read")
+
+    monkeypatch.setattr(compare_snapshots, "compare", no_compare)
+    out = tmp_path / "out.json"
+    out.write_bytes(b"earlier result\n")
+
+    assert main(snapshot_args(tmp_path, out)) == 2
+
+    assert out.read_bytes() == b"earlier result\n"
+    assert "--overwrite" in caplog.text
+
+
+def test_overwrite_replaces_an_existing_output(tmp_path: Path) -> None:
+    out = tmp_path / "out.json"
+    out.write_bytes(b"earlier result\n")
+
+    assert main(snapshot_args(tmp_path, out, "--overwrite")) == 0
+
+    assert json.loads(out.read_text(encoding="utf-8"))["schema_version"] == 1
+
+
+def test_output_created_during_the_run_is_not_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    out = tmp_path / "out.json"
+
+    def compare_then_create_output(*args: Any) -> dict:
+        record = compare(*args)
+        out.write_bytes(b"written meanwhile\n")
+        return record
+
+    monkeypatch.setattr(compare_snapshots, "compare", compare_then_create_output)
+
+    assert main(snapshot_args(tmp_path, out)) == 1
+
+    assert out.read_bytes() == b"written meanwhile\n"
+    assert list(tmp_path.glob(".out.json.*.tmp")) == []
+    assert "Could not write" in caplog.text
