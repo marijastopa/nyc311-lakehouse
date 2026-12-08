@@ -14,10 +14,11 @@ from ingestion.download_sample import (
     created_date_filter,
     default_out_path,
     download,
+    fetch_count,
     main,
     write_rows,
 )
-from ingestion.soda import APP_TOKEN_ENV, Row, SodaClient
+from ingestion.soda import APP_TOKEN_ENV, Row, SodaClient, UnexpectedResponseError
 
 DUMMY_APP_KEY = "dummy-value-for-tests"
 DATASET = "abcd-1234"
@@ -124,6 +125,30 @@ def test_write_rows_counts_duplicated_keys() -> None:
 
     assert stats.rows == 6
     assert stats.duplicated_keys == 2
+
+
+def count_response(rows: list[Row]) -> Handler:
+    return lambda request: httpx.Response(200, json=rows)
+
+
+def test_fetch_count_accepts_digit_string() -> None:
+    with make_client(count_response([{"row_count": "12"}])) as client:
+        assert fetch_count(client, DATASET, "true") == 12
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [{"row_count": "-1"}],
+        [{"row_count": " 12 "}],
+        [{"row_count": "1_000"}],
+        [],
+        [{}],
+    ],
+)
+def test_fetch_count_rejects_unexpected_response(rows: list[Row]) -> None:
+    with make_client(count_response(rows)) as client, pytest.raises(UnexpectedResponseError):
+        fetch_count(client, DATASET, "true")
 
 
 def test_download_success_writes_verified_file(tmp_path: Path) -> None:
@@ -337,6 +362,14 @@ def test_main_rejects_start_not_before_end() -> None:
         main(["--start", "2026-02-01", "--end", "2026-01-01"], client_factory=no_client)
 
     assert excinfo.value.code == 2
+
+
+def test_main_rejects_page_size_below_one(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--page-size", "0"], client_factory=no_client)
+
+    assert excinfo.value.code == 2
+    assert "must be at least 1, got 0" in capsys.readouterr().err
 
 
 def test_main_rejects_invalid_dataset_id(

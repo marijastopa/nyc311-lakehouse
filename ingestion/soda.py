@@ -1,6 +1,7 @@
 """Minimal client for the SODA3 query API of NYC Open Data (Socrata).
 
-Transient failures (HTTP 429 and 5xx, network errors) are retried with exponential backoff.
+Transient failures (HTTP 429, 500, 502, 503 and 504, and network errors) are retried with
+exponential backoff.
 A numeric Retry-After header is honoured up to MAX_RETRY_AFTER_SECONDS (300 s); a longer
 requested delay fails immediately with RetryAfterTooLongError instead of waiting.
 

@@ -34,9 +34,16 @@ from typing import TextIO
 
 import httpx
 
-from ingestion.cli import dataset_id_arg
+from ingestion.cli import dataset_id_arg, positive_int
 from ingestion.errors import describe_error
-from ingestion.soda import MissingAppTokenError, Row, SodaClient, UnexpectedResponseError
+from ingestion.output import discard
+from ingestion.soda import (
+    MissingAppTokenError,
+    Row,
+    SodaClient,
+    UnexpectedResponseError,
+    parse_count,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,18 +87,6 @@ def default_out_path(dataset_id: str, start: date, end: date) -> Path:
     return SAMPLE_DIR / f"{dataset_id}_{start.isoformat()}_{end.isoformat()}.jsonl"
 
 
-def discard_part(part: Path) -> None:
-    """Delete an unfinished <out>.part file.
-
-    Called while another error is being handled, so a failure here is logged as a warning
-    instead of raised: the original error must be the one that is reported or re-raised.
-    """
-    try:
-        part.unlink(missing_ok=True)
-    except OSError as exc:
-        logger.warning("Could not delete %s: %s", part, describe_error(exc))
-
-
 def write_rows(pages: Iterable[list[Row]], out: TextIO) -> WriteStats:
     """Write rows as JSON Lines and count unique_key values that occur more than once.
 
@@ -124,9 +119,10 @@ def fetch_count(client: SodaClient, dataset_id: str, where: str) -> int:
     soql = f"SELECT count(*) AS row_count WHERE {where}"
     rows = client.query(dataset_id, soql, page_number=1, page_size=1)
     try:
-        return int(rows[0]["row_count"])
-    except (IndexError, KeyError, ValueError) as exc:
+        value = rows[0]["row_count"]
+    except (IndexError, KeyError) as exc:
         raise UnexpectedResponseError(f"Unexpected count(*) response: {rows!r}") from exc
+    return parse_count(value, "row_count")
 
 
 def download(
@@ -159,11 +155,11 @@ def download(
             stats = write_rows(client.iter_pages(dataset_id, select_soql, page_size), f)
     except DOWNLOAD_ERRORS as exc:
         logger.error("Download failed: %s", describe_error(exc))
-        discard_part(part)
+        discard(part)
         return 1
     except BaseException:
         # Interruptions and unexpected errors must not leave a partial file behind either.
-        discard_part(part)
+        discard(part)
         raise
 
     if stats.rows == 0:
@@ -218,7 +214,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         default=DEFAULT_END,
         help="last created_date day, exclusive (YYYY-MM-DD)",
     )
-    parser.add_argument("--page-size", type=int, default=DEFAULT_PAGE_SIZE, help="rows per page")
+    parser.add_argument(
+        "--page-size", type=positive_int, default=DEFAULT_PAGE_SIZE, help="rows per page"
+    )
     parser.add_argument(
         "--out",
         type=Path,
@@ -228,8 +226,6 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.start >= args.end:
         parser.error("--start must be earlier than --end")
-    if args.page_size < 1:
-        parser.error("--page-size must be at least 1")
     return args
 
 
