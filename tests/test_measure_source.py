@@ -413,7 +413,7 @@ def test_time_budget_skips_remaining_samples(tmp_path: Path) -> None:
     assert len(api.requests) == 3
 
 
-@pytest.mark.parametrize("failing", ["dump", "replace"])
+@pytest.mark.parametrize("failing", ["dump", "link"])
 def test_failed_write_leaves_no_partial_file(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

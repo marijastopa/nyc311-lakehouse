@@ -2,7 +2,7 @@
 
 Usage:
   uv run python -m ingestion.measure_updates --start 2026-12-01 --end 2026-12-02 \
-      --output data/measurements/updates/2026-12-01_2026-12-02.json
+      --output data/measurements/updates/2026-12-01_2026-12-02.json [--overwrite]
 
 Read-only. For every UTC day D from --start to --end (inclusive), all rows whose :updated_at
 falls in D are measured with server-side aggregation (no rows are downloaded):
@@ -57,13 +57,14 @@ Values that could not be measured are null.
 Exit codes:
   0  The file was written, no query failed and every check passed.
   1  The file was written, but a query failed or a check did not pass; or the file could not
-     be written.
+     be written (also when --output was created during the run).
   2  Usage or configuration error: invalid arguments (argparse exits with 2), --end after
-     today (UTC), or a missing app token.
+     today (UTC), an existing --output without --overwrite, or a missing app token.
 """
 
 import argparse
 import logging
+import os
 import statistics
 import time
 from collections.abc import Callable, Sequence
@@ -528,6 +529,9 @@ def parse_args(argv: Sequence[str] | None, today: date) -> argparse.Namespace:
         default=None,
         help="free text stored as provenance, for example the commit SHA (default: null)",
     )
+    parser.add_argument(
+        "--overwrite", action="store_true", help="replace an existing --output file"
+    )
     args = parser.parse_args(argv)
     if args.start > args.end:
         parser.error("--start must not be after --end")
@@ -549,6 +553,9 @@ def main(
     today = run_start.astimezone(UTC).date()
     args = parse_args(argv, today)
     settings = Settings(max_attempts=args.max_attempts)
+    if not args.overwrite and os.path.lexists(args.output):
+        logger.error("%s exists; use --overwrite to replace it", args.output)
+        return 2
 
     try:
         client = client_factory()
@@ -583,7 +590,7 @@ def main(
 
     exit_code = 0 if all(day_ok(day) for day in record["days"]) else 1
     try:
-        write_record(record, args.output)
+        write_record(record, args.output, overwrite=args.overwrite)
     except OSError as exc:
         logger.error("Could not write %s: %s", args.output, describe_error(exc))
         return 1

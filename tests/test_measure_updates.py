@@ -134,6 +134,10 @@ class FakeApi:
         return default_reply(request)
 
 
+def no_client() -> SodaClient:
+    raise AssertionError("no client expected")
+
+
 def make_client(api: FakeApi) -> SodaClient:
     return SodaClient(DUMMY_APP_KEY, transport=httpx.MockTransport(api), sleep=lambda _: None)
 
@@ -376,9 +380,6 @@ def test_today_is_measured_but_marked_incomplete(tmp_path: Path) -> None:
     ids=["start after end", "end after today"],
 )
 def test_invalid_ranges_are_usage_errors(tmp_path: Path, start: str, end: str) -> None:
-    def no_client() -> SodaClient:
-        raise AssertionError("no client expected")
-
     with pytest.raises(SystemExit) as excinfo:
         main(
             ["--start", start, "--end", end, "--output", str(tmp_path / "out.json")],
@@ -584,3 +585,53 @@ def test_missing_token_exits_2_without_output(
 
     assert not out.exists()
     assert APP_TOKEN_ENV in caplog.text
+
+
+def test_existing_output_exits_2_before_any_api_call(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    out = tmp_path / "out.json"
+    out.write_bytes(b"earlier result\n")
+
+    code = main(
+        ["--start", DAY, "--end", DAY, "--output", str(out)],
+        client_factory=no_client,
+        clock=lambda: RUN_START,
+    )
+
+    assert code == 2
+    assert out.read_bytes() == b"earlier result\n"
+    assert "--overwrite" in caplog.text
+
+
+def test_overwrite_replaces_an_existing_output(tmp_path: Path) -> None:
+    out = tmp_path / "out.json"
+    out.write_bytes(b"earlier result\n")
+
+    assert run(out, FakeApi(), "--overwrite") == 0
+
+    assert load(out)["schema_version"] == 1
+
+
+def test_output_created_during_the_run_is_not_replaced(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    out = tmp_path / "out.json"
+    api = FakeApi()
+
+    def client_after_output_appears() -> SodaClient:
+        out.write_bytes(b"written meanwhile\n")
+        return make_client(api)
+
+    code = main(
+        ["--start", DAY, "--end", DAY, "--output", str(out)],
+        client_factory=client_after_output_appears,
+        clock=lambda: RUN_START,
+        monotonic=api.monotonic,
+    )
+
+    assert code == 1
+    assert out.read_bytes() == b"written meanwhile\n"
+    assert list(tmp_path.iterdir()) == [out]
+    assert "Could not write" in caplog.text
+    assert DAY in capsys.readouterr().out

@@ -5,6 +5,7 @@ alone (`uv sync --no-dev`), and the local tools that import it (compare_snapshot
 ingestion.soda or httpx.
 """
 
+import errno
 import json
 import logging
 import os
@@ -20,15 +21,19 @@ Record = dict[str, Any]
 
 
 def discard(path: Path) -> None:
-    """Delete a temporary file while another error is handled; never hide that error."""
+    """Delete a temporary file if it exists; log a failure instead of raising it."""
     try:
         path.unlink(missing_ok=True)
     except OSError as exc:
         logger.warning("Could not delete %s: %s", path, describe_error(exc))
 
 
-def write_record(record: Record, path: Path) -> None:
-    """Write the record as JSON via a temporary file in the same directory and os.replace."""
+def write_record(record: Record, path: Path, overwrite: bool = False) -> None:
+    """Write the record as JSON via a temporary file in the same directory.
+
+    With overwrite, os.replace moves the temporary file into place. Without it, an existing
+    path raises FileExistsError and is left unchanged. No temporary file remains.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     temp = Path(temp_name)
@@ -36,10 +41,26 @@ def write_record(record: Record, path: Path) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(record, f, ensure_ascii=False, indent=2)
             f.write("\n")
-        os.replace(temp, path)
-    except BaseException:
+        if overwrite:
+            os.replace(temp, path)
+        else:
+            link_new(temp, path)
+    finally:
         discard(temp)
-        raise
+
+
+def link_new(temp: Path, path: Path) -> None:
+    """Give temp the name path, failing if path exists; never replaces a file."""
+    # A check followed by os.replace could still replace a file created in between; os.link
+    # refuses an existing target atomically.
+    try:
+        os.link(temp, path)
+    except FileExistsError:
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(path)) from None
+    except OSError as exc:
+        raise OSError(
+            f"Could not create {path} without the risk of replacing a file: {describe_error(exc)}"
+        ) from exc
 
 
 def aligned(rows: list[list[str]], indent: str = "") -> list[str]:

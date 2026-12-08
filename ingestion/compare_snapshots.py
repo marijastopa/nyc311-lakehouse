@@ -2,7 +2,7 @@
 
 Usage:
   uv run python -m ingestion.compare_snapshots --before BEFORE.jsonl --after AFTER.jsonl \
-      --output data/compare/NAME.json [--ignore-field intersection_street_1 ...]
+      --output data/compare/NAME.json [--ignore-field intersection_street_1 ...] [--overwrite]
 
 Local and read-only: no API, no token. BEFORE is an earlier snapshot, AFTER holds the same
 rows downloaded again after a publication (for example everything with :updated_at after the
@@ -39,14 +39,16 @@ age_buckets (per bucket: compared, changed, changed_share) and missing_created_d
 
 Exit codes:
   0  The file was written.
-  1  An input file could not be read or parsed, or the output could not be written.
-  2  Usage error (argparse exits with 2).
+  1  An input file could not be read or parsed, or the output could not be written (also when
+     --output was created during the run).
+  2  Usage error (argparse exits with 2), or --output exists and --overwrite was not given.
 """
 
 import argparse
 import hashlib
 import json
 import logging
+import os
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -306,6 +308,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         metavar="NAME",
         help="field that does not count as a change (repeatable)",
     )
+    parser.add_argument(
+        "--overwrite", action="store_true", help="replace an existing --output file"
+    )
     args = parser.parse_args(argv)
     for name in ("before", "after"):
         if not getattr(args, name).is_file():
@@ -319,6 +324,9 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, compare the files, print the table and write the JSON file."""
     args = parse_args(argv)
+    if not args.overwrite and os.path.lexists(args.output):
+        logger.error("%s exists; use --overwrite to replace it", args.output)
+        return 2
     try:
         record = compare(args.before, args.after, args.ignored_fields)
     except (OSError, ValueError) as exc:
@@ -327,7 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     print(format_table(record))
     try:
-        write_record(record, args.output)
+        write_record(record, args.output, overwrite=args.overwrite)
     except OSError as exc:
         logger.error("Could not write %s: %s", args.output, describe_error(exc))
         return 1
