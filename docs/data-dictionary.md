@@ -1,6 +1,6 @@
 # Data dictionary
 
-Source data for the NYC 311 Lakehouse. This document is filled in during Phase 1. Field-level details are added after profiling (#8, #10).
+Source data for the NYC 311 Lakehouse. This document is filled in during Phase 1.
 
 ## Datasets
 
@@ -22,7 +22,7 @@ Together, the two datasets in scope hold 45,934,040 rows from 2010 to present.
 - Query endpoint: `POST https://data.cityofnewyork.us/api/v3/views/{id}/query.json`, with a JSON body containing a SoQL `query` and an optional `page` object (`pageNumber`, `pageSize`).
 - Export endpoint: `https://data.cityofnewyork.us/api/v3/views/{id}/export.csv`, for full exports.
 - Every request carries an app token in the `X-App-Token` header. The token is read from the `NYC_OPEN_DATA_APP_TOKEN` environment variable and is never stored in the repository.
-- Throttling: Socrata documents that requests with an app token are currently not throttled unless abusive, and that throttled requests receive HTTP 429. The client still retries 429 and 5xx responses with exponential backoff.
+- Throttling: Socrata documents that requests with an app token are currently not throttled unless abusive, and that throttled requests receive HTTP 429. The client still retries HTTP 429, 500, 502, 503 and 504 (`RETRY_STATUS_CODES` in `ingestion/soda.py`) and network errors with exponential backoff.
 - The maximum SODA3 page size is not documented. On 2026-12-01, page sizes of 10,000, 50,000 and 100,000 rows were all accepted (100,000 was the largest tested). The client defaults to 10,000 rows per page to keep responses small and retries cheap.
 - Results have no implicit order. Paging must use an explicit `ORDER BY` to be stable.
 - JSON responses return numeric values as strings (for example `"row_count": "23320123"`). Ingestion casts each field explicitly to its type instead of relying on JSON types.
@@ -159,4 +159,107 @@ In the publication of 2026-12-03, `created_date` changed in 4,087 of the compare
 
 ## Fields
 
-To be added after profiling (#8, #10).
+One row per key of the January 2026 sample (#10), grouped by purpose. The columns:
+
+- **Socrata type (F1):** `dataTypeName` in the dataset metadata. `calendar_date` is a date and time without a time zone ([Timestamps](#timestamps)).
+- **Cast target (N1):** the type the profiling notebook casts the value to, and how many non-empty values failed. These are tested assumptions; the silver schema is decided when the silver layer is built. "—" means that no cast was tested and the value stays text.
+- **Present (N1):** the share of rows that contain the key; 100% only when the key is in all 348,558 rows. A missing key means null; empty strings do not occur ([Structure](#structure)).
+- **Meaning:** a short summary of the F1 description.
+- **Data quality notes:** links to the profile above; new numbers come only from N1.
+
+F1 and N1 are the inputs of this section (local files):
+
+- F1: the metadata of `erm2-nwe9`, fetched manually on 2026-12-08 with `curl -sS --fail -o data/metadata/erm2-nwe9_views_2026-12-08.json https://data.cityofnewyork.us/api/views/erm2-nwe9.json` (sha256 `778f91ed0ba1eaad9cb4836f762849505e493a11f69c18ea77b9c7289ca9ffa0`). It describes every column except the four system fields. It is not written by code in this repository and supplies types and descriptions only, no numbers.
+- N1: `notebooks/01_profile_sample.ipynb` (last changed in `2da3ce4`), executed with `make profile` on `main` at `edd931e` on 2026-12-08, on the January sample (348,558 rows, sha256 `3f10340b6c8251a01e4833c8e5985c5a370f4001b840c203613cf5a71eb9f38f`), sections 1 to 3. The outputs are not committed.
+
+### Identifier fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `unique_key` | text | BIGINT, 0 failed | 100% | Identifier of the service request in the open dataset; the merge key for silver ([ADR 0012](adr/0012-incremental-ingestion.md), decision c). | Unique in the sample ([Structure](#structure)). |
+
+### Timestamp fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `created_date` | calendar_date | TIMESTAMP, 0 failed | 100% | When the request was created. | Floating timestamp in New York local time ([Timestamps](#timestamps)); can change in a re-publication ([Re-publication](#re-publication-with-a-changed-created_date)). |
+| `closed_date` | calendar_date | TIMESTAMP, 0 failed | 97.73% | When the responding agency closed the request. | Disagrees with `status` in some rows ([Open and closed requests](#open-and-closed-requests)); some precede `created_date` ([Timestamps and data quality](#timestamps-and-data-quality)). |
+
+### Classification fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `agency` | text | — | 100% | Acronym of the responding city agency. | Shares in [Categories](#categories). |
+| `agency_name` | text | — | 100% | Full name of the responding agency. |  |
+| `complaint_type` | text | — | 100% | Top-level topic of the request, defined by the agencies; the portal now calls it Problem. New values can appear. | Spelling variants, normalisation and the category mapping in [Categories](#categories); renamed and re-cased types in [Complaint type changes](#complaint-type-changes). |
+| `descriptor` | text | — | 99.99% | Second level: more detail on the complaint type (Problem Detail); not always required. | Changed in a re-publication ([Re-publication](#re-publication-with-a-changed-created_date)). |
+| `descriptor_2` | text | — | 60.40% | Optional third level of detail, used only for some complaint types. |  |
+| `status` | text | — | 100% | Status of the request. | Includes `Unspecified` ([Categories](#categories)); see [Open and closed requests](#open-and-closed-requests). |
+| `open_data_channel_type` | text | — | 100% | How the request reached 311, for example by phone, online or mobile. |  |
+
+### Location fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `incident_address` | text | — | 97.23% | House number of the incident address, as given by the submitter. |  |
+| `street_name` | text | — | 97.22% | Street name of the incident address, as given by the submitter. |  |
+| `cross_street_1` | text | — | 57.17% | First cross street of the geo-validated location. |  |
+| `cross_street_2` | text | — | 57.16% | Second cross street of the geo-validated location. |  |
+| `intersection_street_1` | text | — | 54.47% | First intersecting street of the geo-validated location. |  |
+| `intersection_street_2` | text | — | 54.48% | Second intersecting street of the geo-validated location. |  |
+| `address_type` | text | — | 99.60% | Which kind of location information is available. |  |
+| `location_type` | text | — | 90.29% | Type of place the address refers to. |  |
+| `landmark` | text | — | 48.39% | Name of the landmark, if the location is one. | Changed in a re-publication ([Re-publication](#re-publication-with-a-changed-created_date)). |
+| `city` | text | — | 96.01% | City of the incident location, from geo-validation. |  |
+| `incident_zip` | text | text, five digits checked | 99.28% | ZIP code of the incident location, from geo-validation. | Every present value has five digits ([Types](#types)). |
+| `borough` | text | — | 100% | Borough, given by the submitter and confirmed by geo-validation. | Includes `Unspecified` ([Categories](#categories)). |
+| `community_board` | text | — | 100% | Community board, from geo-validation. |  |
+| `council_district` | text | INTEGER, 0 failed | 98.33% | City Council district of the request. |  |
+| `police_precinct` | text | INTEGER (all failed) | 100% | NYPD precinct of the request. | Text such as `Precinct 52`; the silver layer extracts the number ([Types](#types)). |
+| `bbl` | text | BIGINT, 0 failed | 90.95% | Borough, block and lot: the tax parcel of the location, from geo-validation. |  |
+| `x_coordinate_state_plane` | number | DOUBLE, 0 failed | 98.73% | Geo-validated X coordinate of the incident location. | Present in 1 more row than `latitude` (N1). |
+| `y_coordinate_state_plane` | number | DOUBLE, 0 failed | 98.74% | Geo-validated Y coordinate of the incident location. | Present in 25 more rows than `latitude` (N1). |
+| `latitude` | number | DOUBLE, 0 failed | 98.73% | Latitude of the incident location. | Missing rows and bounding box in [Location](#location). |
+| `longitude` | number | DOUBLE, 0 failed | 98.73% | Longitude of the incident location. | See [Location](#location). |
+| `location` | point | — | 98.73% | The same point as `latitude` and `longitude`, as one value. | A GeoJSON object, the only non-string value; the silver layer drops it ([Location](#location)). |
+| `park_facility_name` | text | — | 100% | Name of the Parks Department facility, if the location is one. | Present in every row, although F1 describes it only for Parks Department facilities; its values are not profiled here. |
+| `park_borough` | text | — | 100% | Borough of the incident if the location is a Parks Department facility. | Present in every row, although F1 describes it only for Parks Department facilities; its values are not profiled here. |
+
+### Resolution fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `resolution_description` | text | — | 98.95% | The last action the agency took on the request; may describe next steps. |  |
+| `resolution_action_updated_date` | calendar_date | TIMESTAMP, 0 failed | 99.16% | When the agency last updated the request. |  |
+
+### Sparse fields (more than 94% missing)
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `taxi_company_borough` | text | — | 0.06% | Borough of the taxi company, for taxi complaints. |  |
+| `road_ramp` | text | — | 0.24% | Whether the bridge or highway issue was on the road or on a ramp. |  |
+| `bridge_highway_direction` | text | — | 0.26% | Direction on the bridge or highway where the issue took place. |  |
+| `due_date` | calendar_date | TIMESTAMP, 0 failed | 0.32% | When the agency is expected to update the request, based on its internal service levels. |  |
+| `bridge_highway_name` | text | — | 0.48% | Name of the bridge or highway, for bridge and highway complaints. |  |
+| `bridge_highway_segment` | text | — | 0.48% | Section of the bridge or highway where the issue took place. |  |
+| `taxi_pick_up_location` | text | — | 0.77% | Taxi pick-up location, for taxi complaints. |  |
+| `vehicle_type` | text | — | 3.50% | Type of TLC vehicle, for taxi complaints. |  |
+| `facility_type` | text | — | 5.44% | Type of city facility linked to the request, if available. |  |
+
+### Socrata system fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `:id` | — (not in F1) | — | 100% | Socrata system field; not described in F1. | Not measured; `compare_snapshots` does not compare it ([System fields](#system-fields)). |
+| `:version` | — (not in F1) | — | 100% | Socrata system field; not described in F1. | Not measured; `compare_snapshots` does not compare it ([System fields](#system-fields)). |
+| `:created_at` | — (not in F1) | TIMESTAMPTZ, 0 failed | 100% | When the row was created in the dataset, in UTC: its first publication, or a deletion and new insert, which cannot be told apart ([System fields](#system-fields)). | Set per publication batch ([Daily publication pattern](#daily-publication-pattern)). |
+| `:updated_at` | — (not in F1) | TIMESTAMPTZ, 0 failed | 100% | Time of the last touch of the row, in UTC; the watermark of [ADR 0012](adr/0012-incremental-ingestion.md), decision a. | Keeps only the last touch ([System fields](#system-fields)). |
+
+### Computed region fields
+
+| Field | Socrata type (F1) | Cast target (N1) | Present (N1) | Meaning | Data quality notes |
+|---|---|---|---|---|---|
+| `:@computed_region_f5dn_yrer` | number | INTEGER, 0 failed | 98.72% | Polygon of the dataset Community Districts (`f5dn-yrer`) that contains `location`; added automatically by the portal. | Present in 46 fewer rows than `location` (N1). |
+| `:@computed_region_yeji_bk3q` | number | INTEGER, 0 failed | 98.72% | Polygon of the dataset Borough Boundaries (`yeji-bk3q`) that contains `location`; added automatically by the portal. | Present in 46 fewer rows than `location` (N1). |
+| `:@computed_region_sbqj_enih` | number | INTEGER, 0 failed | 98.72% | Polygon of the dataset Police Precincts (`sbqj-enih`) that contains `location`; added automatically by the portal. | Present in 46 fewer rows than `location` (N1). |
+| `:@computed_region_92fq_4b7q` | number | INTEGER, 0 failed | 98.72% | Polygon of the dataset City Council Districts (`92fq-4b7q`) that contains `location`; added automatically by the portal. | Present in 46 fewer rows than `location` (N1). |
