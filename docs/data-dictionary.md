@@ -90,7 +90,7 @@ Measured with `notebooks/01_profile_sample.ipynb` on 2026-12-01 (348,558 rows).
 
 ## System fields and the daily publication (#9)
 
-Measured from 2026-12-02 to 2026-12-06. The tags S1 to S11 name the tool, run, revision and command behind each number; they are listed under "Sources" in [ADR 0012](adr/0012-incremental-ingestion.md). How the measurements are run, and their limitations, is in [Source measurements](source-measurements.md#update-batches-and-changed-rows-9). TODO(2026-12-07): add the day 2026-12-07.
+Measured from 2026-12-02 to 2026-12-06; the three attempts for 2026-12-07 got no answer from a current backend copy (S12 to S14). The tags S1 to S14 name the tool, run, revision and command behind each number; they are listed under "Sources" in [ADR 0012](adr/0012-incremental-ingestion.md). How the measurements are run, and their limitations, is in [Source measurements](source-measurements.md#update-batches-and-changed-rows-9).
 
 ### System fields
 
@@ -112,7 +112,7 @@ One large batch (one exact `:updated_at` value) at about 02:33 UTC touches exist
 | 2026-12-04 | 02:33:04.398Z | 535,670 | 02:46:22 to 02:46:25 | 547,982 | 23,366,508 |
 | 2026-12-05 | 02:32:50.039Z | 539,518 | 02:58:40 to 02:58:46 | 551,045 | 23,377,985 |
 | 2026-12-06 | 02:33:03.869Z | 543,313 | 03:03:11 to 03:03:22 | 554,718 | 23,389,349 |
-| 2026-12-07 | TODO(2026-12-07) | | | | |
+| 2026-12-07 | no result: no current copy (S12 to S14) | | | | |
 
 The values for 2026-12-02 to 2026-12-04 are from S1: the first scheduled `measure_source` run after each publication (2026-12-02 19:50, 2026-12-03 11:45 and 2026-12-04 08:00 UTC), using only batch samples from a current backend copy. On 2026-12-05 and 2026-12-06, the first scheduled runs after the publication (12:08 and 12:05 UTC) got no answer from a current copy, so those rows come from the evening runs (S11: 2026-12-05 20:37 and 2026-12-06 20:39 UTC) and, for the new-row batches, from `measure_updates` (S8, S10). The batch lists of S8 and S10 are identical to those of the current-copy batch samples of S11.
 
@@ -134,7 +134,7 @@ On 2026-12-05, the 11,477 new rows were 1 day old (479), 2 days old (10,798), 3 
 
 On 2026-12-06, the 11,364 new rows were 1 day old (610), 2 days old (10,631), 3 to 7 days old (115), 8 to 30 days old (6) or 61 to 365 days old (2) (S10): 98.9% were 1 or 2 days old, and the oldest had `created_date` 2026-09-15T06:36:42.000, 82 days before the publication day (S10). Such a late arrival is outside the window of the 60-day fallback; see the context of [ADR 0012](adr/0012-incremental-ingestion.md).
 
-These are three days; whether the lag of about two days holds is open. TODO(2026-12-07): add the new-row ages for 2026-12-07.
+These are three days; 2026-12-07 has no result (S12 to S14). Whether the lag of about two days holds is open.
 
 ### Re-publication with a changed created_date
 
