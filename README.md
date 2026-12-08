@@ -99,6 +99,8 @@ Phase 1 runs locally, without a cluster.
    uv run python -m ingestion.download_sample
    ```
 
+6. Profile the sample: `make profile` executes `notebooks/01_profile_sample.ipynb` into `data/profile/` (git-ignored) and leaves the committed notebook unchanged.
+
 The full platform (`make up`) is not available yet.
 
 ## Security practices
