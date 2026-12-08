@@ -11,6 +11,7 @@
 <!-- How was this verified? Commands, CI jobs, screenshots. -->
 
 ## Checklist
-- [ ] Commit messages follow Conventional Commits
+- [ ] Branch commits follow Conventional Commits
+- [ ] The PR title is a short imperative sentence; it becomes the squash commit on main
 - [ ] No secrets, credentials or data files are included
 - [ ] Docs and ADRs are updated if a decision or behaviour changed
