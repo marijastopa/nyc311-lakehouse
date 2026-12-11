@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "dataset_id": "76ig-c548",
+  "revision": "912b3df5fdc893c8f566d0d5e9c077fea9a19a43",
+  "started_at": "2026-12-11T05:57:49.038Z",
+  "finished_at": "2026-12-11T06:02:29.499Z",
+  "lookback_since": "2026-12-09T23:57:49.038Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-11T06:00:56.780Z",
+        "elapsed_ms": 2855,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_1",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:00:59 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:00:59 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "4dca01052a6b757a307344ac09f4ee68",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-11T06:00:59.635Z",
+        "elapsed_ms": 689,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_2",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:00 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:00 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "b61606017e2ed85f2d93aafa833a31fb",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-11T06:01:00.325Z",
+        "elapsed_ms": 8006,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_3",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:08 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:05 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "0c7c86e2d9dc7cd4d50b0c2b0572b96b",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-11T06:01:08.331Z",
+        "elapsed_ms": 132,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_4",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:08 GMT",
+          "x-socrata-requestid": "8f297e3846d79bb70c5e9e7fcaefb368"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-11T06:01:08.463Z",
+        "elapsed_ms": 669,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_5",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:09 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:09 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "9846f02e2bab8cede667b6eb128cc746",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-11T06:01:09.132Z",
+        "elapsed_ms": 2414,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_6",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:11 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:11 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "96d0265c469d03af6ea1247b0f8a239a",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-11T06:01:11.546Z",
+        "elapsed_ms": 1528,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_7",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:13 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:12 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "8bea5882e487395fd971e48483cf2ef1",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-11T06:01:13.075Z",
+        "elapsed_ms": 146,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_8",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:13 GMT",
+          "x-socrata-requestid": "172318341c4d55beab9c4dc46e9e10b0"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-11T06:01:13.221Z",
+        "elapsed_ms": 1077,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_9",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:14 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:14 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "683ea4bfcd3c33a7ee863e12e1664e80",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-11T06:01:14.298Z",
+        "elapsed_ms": 500,
+        "query": "SELECT max(:updated_at) AS m_20261211t055749z_10",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:01:14 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:14 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "3b4d749290017b392fe76a68d4668357",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-11T06:01:14.797Z",
+        "elapsed_ms": 47959,
+        "query": "SELECT count(*) AS c_20261211t055749z_1",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:02 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:01:15 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "5270c812e9d2cff8c42a07316f2d92b6",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": 22613917,
+        "empty": false
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-11T06:02:02.757Z",
+        "elapsed_ms": 176,
+        "query": "SELECT count(*) AS c_20261211t055749z_2",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:02 GMT",
+          "x-socrata-requestid": "f1fa02def752effcf55cd3d5bf4994d8"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-11T06:02:02.932Z",
+        "elapsed_ms": 9246,
+        "query": "SELECT :updated_at AS t_20261211t055749z_1, count(*) AS n_20261211t055749z_1 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:12 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:12 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "5c12deed5b1c09154b4de60d38ae8293",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-11T06:02:12.179Z",
+        "elapsed_ms": 153,
+        "query": "SELECT :updated_at AS t_20261211t055749z_2, count(*) AS n_20261211t055749z_2 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:12 GMT",
+          "x-socrata-requestid": "1eddd779d80cb7eb4aa136ad1a7a284b"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-11T06:02:12.332Z",
+        "elapsed_ms": 187,
+        "query": "SELECT :updated_at AS t_20261211t055749z_3, count(*) AS n_20261211t055749z_3 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:12 GMT",
+          "x-socrata-requestid": "193536e8a37055ea7a9d3801c4e945be"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-11T06:02:12.519Z",
+        "elapsed_ms": 156,
+        "query": "SELECT :updated_at AS t_20261211t055749z_4, count(*) AS n_20261211t055749z_4 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:12 GMT",
+          "x-socrata-requestid": "be7677706254107d304c81d9bb8fe89f"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-11T06:02:12.675Z",
+        "elapsed_ms": 3273,
+        "query": "SELECT :updated_at AS t_20261211t055749z_5, count(*) AS n_20261211t055749z_5 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:15 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:15 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "1e5a8dfbf95cc94d5804f1cdf6e131b8",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-11T06:02:15.947Z",
+        "elapsed_ms": 3533,
+        "query": "SELECT :updated_at AS t_20261211t055749z_6, count(*) AS n_20261211t055749z_6 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:19 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "7c48751a52339cafdb7de1211f04595c",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-11T06:02:19.481Z",
+        "elapsed_ms": 4749,
+        "query": "SELECT :updated_at AS t_20261211t055749z_7, count(*) AS n_20261211t055749z_7 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:24 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:24 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "8d2dd3d58491f26d2518b2e87fe7699b",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-11T06:02:24.230Z",
+        "elapsed_ms": 126,
+        "query": "SELECT :updated_at AS t_20261211t055749z_8, count(*) AS n_20261211t055749z_8 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:24 GMT",
+          "x-socrata-requestid": "927249c796d6f88ecc4be41fd446be08"
+        },
+        "error": "HTTPStatusError: HTTP 400 from dataset 76ig-c548: No secondaries in common for all datasets. Perhaps they need to be collocated. (soql.query-coordinator.no-secondaries-for-all-datasets)"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-11T06:02:24.355Z",
+        "elapsed_ms": 2646,
+        "query": "SELECT :updated_at AS t_20261211t055749z_9, count(*) AS n_20261211t055749z_9 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:26 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "0c4ab7f4f6484cac61ec911061f21106",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-11T06:02:27.002Z",
+        "elapsed_ms": 2498,
+        "query": "SELECT :updated_at AS t_20261211t055749z_10, count(*) AS n_20261211t055749z_10 WHERE :updated_at > '2026-12-09T23:57:49.038Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Fri, 11 Dec 2026 06:02:29 GMT",
+          "last-modified": "Fri, 11 Dec 2026 06:02:29 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "3f91b742a26f570e0231e09037cbbbf3",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      }
+    ]
+  }
+}
