@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "dataset_id": "76ig-c548",
+  "revision": "912b3df5fdc893c8f566d0d5e9c077fea9a19a43",
+  "started_at": "2026-12-19T23:54:33.018Z",
+  "finished_at": "2026-12-19T23:54:33.487Z",
+  "lookback_since": "2026-12-18T17:54:33.018Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.397Z",
+        "elapsed_ms": 3,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_1",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "e7c2c3e1d6c4aaa7bcf65992ba766195"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.401Z",
+        "elapsed_ms": 3,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_2",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "872c5194fb828e4c8e6a9790d71a70cf"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-19T23:54:33.404Z",
+        "elapsed_ms": 5,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_3",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "90cf7ac04c0e1c95b93f99c916f2bae9"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-19T23:54:33.410Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_4",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "7911580b69ca1ef301a7a26bd376c10f"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-19T23:54:33.413Z",
+        "elapsed_ms": 3,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_5",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "d1d96d15b31c7b36d37953355759ef3b"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-19T23:54:33.417Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_6",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "b441e8b2f508e30f656c4b5e5a3c7402"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-19T23:54:33.421Z",
+        "elapsed_ms": 6,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_7",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "8cc670f11c48185727bdd99439cff8ed"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-19T23:54:33.427Z",
+        "elapsed_ms": 6,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_8",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "6ab20a4c33c9ef90d84e0c7024eb23e0"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-19T23:54:33.433Z",
+        "elapsed_ms": 3,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_9",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "315087f197c1b0a1d3a2387dfdd05506"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-19T23:54:33.436Z",
+        "elapsed_ms": 3,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_10",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "f42bcedb5a567e220ce7b7f6a5452756"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.440Z",
+        "elapsed_ms": 4,
+        "query": "SELECT count(*) AS c_20261219t235433z_1",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "60c649eec272949c5c5ad98d770aa1e7"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.444Z",
+        "elapsed_ms": 4,
+        "query": "SELECT count(*) AS c_20261219t235433z_2",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "ea416e8e334b6908a5307cca699fe1bb"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.448Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_1, count(*) AS n_20261219t235433z_1 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "2c77ef6c6e59acc0f36ad0ece7c1594f"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.451Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_2, count(*) AS n_20261219t235433z_2 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "db935096c0b9d45d240c8aa14b23557c"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-19T23:54:33.455Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_3, count(*) AS n_20261219t235433z_3 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "18248af6a7e795353436cf67e9fb5b2d"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-19T23:54:33.459Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_4, count(*) AS n_20261219t235433z_4 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "945e32fd9a34db84e25483d38cb4f037"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-19T23:54:33.462Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_5, count(*) AS n_20261219t235433z_5 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "af242442578ffee665b3ca91d7c997cd"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-19T23:54:33.466Z",
+        "elapsed_ms": 6,
+        "query": "SELECT :updated_at AS t_20261219t235433z_6, count(*) AS n_20261219t235433z_6 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "80386009049f0504a6fd06094084fbe9"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-19T23:54:33.472Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_7, count(*) AS n_20261219t235433z_7 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "9d82a470be2789f913c561768b06abcd"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-19T23:54:33.476Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_8, count(*) AS n_20261219t235433z_8 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "f4da816507f96168904769372256e1ea"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-19T23:54:33.480Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_9, count(*) AS n_20261219t235433z_9 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "d054687c756f18411000e218471b7c8e"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-19T23:54:33.483Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_10, count(*) AS n_20261219t235433z_10 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "e191466e4f0d9da6f6bfe86cc84f43b8"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset 76ig-c548: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  }
+}

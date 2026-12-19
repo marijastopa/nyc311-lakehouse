@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "dataset_id": "erm2-nwe9",
+  "revision": "912b3df5fdc893c8f566d0d5e9c077fea9a19a43",
+  "started_at": "2026-12-19T23:54:33.018Z",
+  "finished_at": "2026-12-19T23:54:33.396Z",
+  "lookback_since": "2026-12-18T17:54:33.018Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.018Z",
+        "elapsed_ms": 277,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_1",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "e921eb0236e7c4fdb48fc5c08348ea27"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.296Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_2",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "1285b51080b8426c0dde3e5f3593d1e1"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-19T23:54:33.299Z",
+        "elapsed_ms": 5,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_3",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "efdd5f8a70999bcb52143e0fc79c6c3b"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-19T23:54:33.305Z",
+        "elapsed_ms": 10,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_4",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "7c259fd294dc7a01ca2e2ca63c2bb0fa"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-19T23:54:33.315Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_5",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "772df15ee18ca5853dd64fe364461361"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-19T23:54:33.318Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_6",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "f46a4999c0cb228d9753319a150819a8"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-19T23:54:33.323Z",
+        "elapsed_ms": 5,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_7",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "edbfe28c9c59dad92919e7a59b361175"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-19T23:54:33.328Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_8",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "aa630adcbb7cb8a4e3c0eba26fa5e63c"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-19T23:54:33.331Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_9",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "89565d527c26ad1b68e5ecaca05dd429"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-19T23:54:33.335Z",
+        "elapsed_ms": 4,
+        "query": "SELECT max(:updated_at) AS m_20261219t235433z_10",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "b7898efa62a381c07e3ae258cccf74cc"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.338Z",
+        "elapsed_ms": 3,
+        "query": "SELECT count(*) AS c_20261219t235433z_1",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "7f0105927c6be9af3ab9797c1775cbdd"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.342Z",
+        "elapsed_ms": 4,
+        "query": "SELECT count(*) AS c_20261219t235433z_2",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "afb3cd6cfc4656a1e9f2ab1ae3bc1fd2"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-19T23:54:33.346Z",
+        "elapsed_ms": 6,
+        "query": "SELECT :updated_at AS t_20261219t235433z_1, count(*) AS n_20261219t235433z_1 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "a4000f564e9fd91c3ad2fa3a738ded30"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-19T23:54:33.352Z",
+        "elapsed_ms": 6,
+        "query": "SELECT :updated_at AS t_20261219t235433z_2, count(*) AS n_20261219t235433z_2 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "74f0bea557201a2d50e88ecac0883184"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-19T23:54:33.358Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_3, count(*) AS n_20261219t235433z_3 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "3e9aaf816d0118c7e3e14cf397ccfd27"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-19T23:54:33.362Z",
+        "elapsed_ms": 9,
+        "query": "SELECT :updated_at AS t_20261219t235433z_4, count(*) AS n_20261219t235433z_4 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "9d2e5bd77bf2591abf127f22861ed639"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-19T23:54:33.371Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_5, count(*) AS n_20261219t235433z_5 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "085718a73f50c88abfdc9b55c3d0e0fc"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-19T23:54:33.375Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_6, count(*) AS n_20261219t235433z_6 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "e1d0f35b34e31d460734ba12a930a77b"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-19T23:54:33.378Z",
+        "elapsed_ms": 7,
+        "query": "SELECT :updated_at AS t_20261219t235433z_7, count(*) AS n_20261219t235433z_7 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "55d488cc3f9151f553f44d71252d4b4d"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-19T23:54:33.385Z",
+        "elapsed_ms": 4,
+        "query": "SELECT :updated_at AS t_20261219t235433z_8, count(*) AS n_20261219t235433z_8 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "6ed8e89845702555102bd10022594a60"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-19T23:54:33.389Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_9, count(*) AS n_20261219t235433z_9 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "2aeebd18302533b9431cc23e7b0f7c5d"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-19T23:54:33.392Z",
+        "elapsed_ms": 3,
+        "query": "SELECT :updated_at AS t_20261219t235433z_10, count(*) AS n_20261219t235433z_10 WHERE :updated_at > '2026-12-18T17:54:33.018Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Sat, 19 Dec 2026 23:54:33 GMT",
+          "x-socrata-requestid": "9e11932f1f0aa80eab9126b3ec4460c9"
+        },
+        "error": "HTTPStatusError: HTTP 405 from dataset erm2-nwe9: <html> <head><title>405 Not Allowed</title></head> <body> <center><h1>405 Not Allowed</h1></center> <hr><center>nginx</center> </body> </html>"
+      }
+    ]
+  }
+}
