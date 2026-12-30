@@ -1,0 +1,402 @@
+{
+  "schema_version": 1,
+  "dataset_id": "76ig-c548",
+  "revision": "912b3df5fdc893c8f566d0d5e9c077fea9a19a43",
+  "started_at": "2026-12-30T23:42:11.794Z",
+  "finished_at": "2026-12-30T23:42:27.434Z",
+  "lookback_since": "2026-12-29T17:42:11.794Z",
+  "settings": {
+    "freshness_samples": 10,
+    "count_samples": 2,
+    "batch_samples": 10,
+    "lookback_hours": 30,
+    "max_minutes": 10,
+    "batch_page_size": 10000
+  },
+  "freshness": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-30T23:42:19.288Z",
+        "elapsed_ms": 102,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_1",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "93569f08b5a232242620815c865561c9",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg20-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-30T23:42:19.390Z",
+        "elapsed_ms": 72,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_2",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "3a26e18810c5eb6e0d15a139ae042000",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-30T23:42:19.462Z",
+        "elapsed_ms": 65,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_3",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "13497234f0c801b2d30edcb00ac90ac0",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-30T23:42:19.527Z",
+        "elapsed_ms": 87,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_4",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "51095ead70d351c44ddc713b29296626",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-30T23:42:19.615Z",
+        "elapsed_ms": 67,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_5",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "49e14fd869e09c45d778f410d06917c9",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-30T23:42:19.682Z",
+        "elapsed_ms": 86,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_6",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "bb3f4120fc689eb661582ff041b961df",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-30T23:42:19.768Z",
+        "elapsed_ms": 118,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_7",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "6707fb34a822e579670c3f5a02a9e8e2",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg19-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-30T23:42:19.885Z",
+        "elapsed_ms": 97,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_8",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:19 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "2d0a6887fd964724285e2923e87c7f8c",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-30T23:42:19.982Z",
+        "elapsed_ms": 78,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_9",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:20 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:20 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "326053728188bfa227d0bda1cc85202d",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-30T23:42:20.060Z",
+        "elapsed_ms": 112,
+        "query": "SELECT max(:updated_at) AS m_20261230t234211z_10",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:20 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:20 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "e8adc0a3688999b5da10ce3cc4939220",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg20-c-fedramp-prod"
+        },
+        "value": "2025-12-24T20:34:02.526Z",
+        "empty": false
+      }
+    ]
+  },
+  "count": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-30T23:42:20.173Z",
+        "elapsed_ms": 5166,
+        "query": "SELECT count(*) AS c_20261230t234211z_1",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:25 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:20 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "a106ef05e73a0ed4d7344d4900139478",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg19-a-fedramp-prod"
+        },
+        "value": 22613917,
+        "empty": false
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-30T23:42:25.338Z",
+        "elapsed_ms": 1061,
+        "query": "SELECT count(*) AS c_20261230t234211z_2",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:25 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "ca9f1cc0abd2b97a4c13a5ba9085ea9c",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "value": 22613917,
+        "empty": false
+      }
+    ]
+  },
+  "batches": {
+    "samples": [
+      {
+        "sample": 1,
+        "started_at": "2026-12-30T23:42:26.399Z",
+        "elapsed_ms": 82,
+        "query": "SELECT :updated_at AS t_20261230t234211z_1, count(*) AS n_20261230t234211z_1 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "c2872499985185bdc91859cb406de190",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 2,
+        "started_at": "2026-12-30T23:42:26.481Z",
+        "elapsed_ms": 79,
+        "query": "SELECT :updated_at AS t_20261230t234211z_2, count(*) AS n_20261230t234211z_2 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "5a52be8721769c3101cd33d45407485a",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 3,
+        "started_at": "2026-12-30T23:42:26.560Z",
+        "elapsed_ms": 91,
+        "query": "SELECT :updated_at AS t_20261230t234211z_3, count(*) AS n_20261230t234211z_3 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "c8fcad7876fd09ded1f8b4ddae69d232",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg19-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 4,
+        "started_at": "2026-12-30T23:42:26.652Z",
+        "elapsed_ms": 80,
+        "query": "SELECT :updated_at AS t_20261230t234211z_4, count(*) AS n_20261230t234211z_4 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "cb2dadd8b818a90e10fd00fd5edaf3dc",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg13-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 5,
+        "started_at": "2026-12-30T23:42:26.732Z",
+        "elapsed_ms": 152,
+        "query": "SELECT :updated_at AS t_20261230t234211z_5, count(*) AS n_20261230t234211z_5 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "b795000061ac522fdbe87a1db1dfce45",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 6,
+        "started_at": "2026-12-30T23:42:26.884Z",
+        "elapsed_ms": 114,
+        "query": "SELECT :updated_at AS t_20261230t234211z_6, count(*) AS n_20261230t234211z_6 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:26 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "1d7383f19a6d93d1b9d8be745c7115dc",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg20-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 7,
+        "started_at": "2026-12-30T23:42:26.998Z",
+        "elapsed_ms": 206,
+        "query": "SELECT :updated_at AS t_20261230t234211z_7, count(*) AS n_20261230t234211z_7 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "9018390cac068695b90e5f44365f7361",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 8,
+        "started_at": "2026-12-30T23:42:27.204Z",
+        "elapsed_ms": 61,
+        "query": "SELECT :updated_at AS t_20261230t234211z_8, count(*) AS n_20261230t234211z_8 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "bc52771ad7e26605334d4aff3c798919",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg14-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 9,
+        "started_at": "2026-12-30T23:42:27.265Z",
+        "elapsed_ms": 89,
+        "query": "SELECT :updated_at AS t_20261230t234211z_9, count(*) AS n_20261230t234211z_9 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "fa1dd71413f5d2ea3ffbfc022923e271",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg19-a-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      },
+      {
+        "sample": 10,
+        "started_at": "2026-12-30T23:42:27.354Z",
+        "elapsed_ms": 80,
+        "query": "SELECT :updated_at AS t_20261230t234211z_10, count(*) AS n_20261230t234211z_10 WHERE :updated_at > '2026-12-29T17:42:11.794Z' GROUP BY :updated_at ORDER BY :updated_at",
+        "meta": {
+          "date": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "last-modified": "Wed, 30 Dec 2026 23:42:27 GMT",
+          "x-socrata-region": "aws-us-east-1-fedramp-prod",
+          "x-socrata-requestid": "629a486c60684f921e3fa7314fea6313",
+          "x-soda2-cached": "false",
+          "x-soda2-data-out-of-date": "[]",
+          "x-soda2-secondary": "pg.pg20-c-fedramp-prod"
+        },
+        "truncated": false,
+        "batches": []
+      }
+    ]
+  }
+}
